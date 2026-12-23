@@ -1206,8 +1206,8 @@ async function runConfigSync(app, drive, cfg, mainRootId, state, opts, hooks = {
         delete state[rel];
       }
     } catch (e) {
-      res.errors.push(`${configDir}/${rel}: ${e.message}`);
-      note(rel, "failed", e.message);
+      res.errors.push(`${configDir}/${rel}: ${errText(e)}`);
+      note(rel, "failed", errText(e));
     }
   }
   (_e = hooks.progress) == null ? void 0 : _e.call(hooks, paths.length, paths.length);
@@ -1232,8 +1232,8 @@ function appendTeamsLink(el, offer) {
 
 // src/i18n.ts
 var dict = {
-  en: { syncNow: "Sync now", progress: "Show sync progress", report: "Show last sync report", idle: "Parallel Sync: idle", syncing: "Parallel Sync: syncing\u2026", error: "Parallel Sync: error", account: "Google account", sync: "Sync", support: "Support", language: "Language", auto: "Auto", chinese: "\u4E2D\u6587", english: "English", updateCheck: "Check for updates", autoUpdate: "Check for updates automatically", latest: "You are using the latest version.", unavailable: "Update source not yet published or network unavailable.", update: "Update", version: "Current version", oauthId: "OAuth client ID", oauthHelp: "From Google Cloud Console: Credentials, OAuth client ID (type: Web application).", oauthSecret: "OAuth client secret", status: "Status", signedIn: "Signed in.", signedOut: "Not signed in.", signinAgain: "Sign in again", signin: "Sign in with Google", credentialsFirst: "Enter the client ID and secret first.", tokenCopy: "Copy refresh token", tokenCopied: "Refresh token copied. Keep it private.", signout: "Sign out", manualToken: "Refresh token (manual)", tokenHelp: "Optional. Paste a token from another device instead of signing in here.", redirect: "Sign-in callback page", redirectHelp: "This must match the callback address registered on your OAuth client exactly. Leave the default unless you have a reason to change it.", syncHelp: "Also available from the ribbon icon and the command palette.", driveFolder: "Google Drive folder", folderHelp: "Whole vault. Path under \u201CMy Drive\u201D, e.g. Obsidian/Notes (created if missing), or a folder link / id:<folderId> for a folder shared with you.", moreFolders: "More folders", addFolder: "Add a folder", removePair: "Stop syncing this folder (no files are deleted)", autoInterval: "Auto-sync every (minutes)", autoIntervalHelp: "0 turns auto-sync off.", startup: "Sync when Obsidian starts", deletes: "Sync deletions", deleteHelp: "Deleting a note on one side moves it to the trash on the other (Drive trash / Obsidian trash). Off = deletions stay on that side only: the other copy is kept and is not restored here. Turning it back on syncs those deletions on the next sync.", maxSize: "Max file size (MB)", chunkSize: "Transfer chunk size (MiB)", exclude: "Exclude", resetState: "Reset sync state", reset: "Reset", resetDone: "Sync state reset.", pluginsHeading: "Plugins and preferences", syncSettings: "Sync settings and plugins", separatePlugins: "Don't sync these plugins", supportTitle: "Parallel Sync", noReport: "No sync has run since Obsidian started.", finished: "Finished", noIssues: "Nothing was skipped and nothing failed.", lastReport: "last sync report", updated: "Parallel Sync updated. Restart Obsidian or disable and re-enable the plugin to apply.", updateFailed: "Parallel Sync update failed", updateAvailable: "Parallel Sync update v", never: "Never synced", progressSettingsStart: "Checking settings and plugins\u2026", progressSettingsCount: "Settings and plugins: {{done}}/{{total}} files checked", progressFilesCount: "{{done}}/{{total}} files checked", progressScan: "Scanning Drive\u2026 {{folders}} folders, {{items}} items", progressPreparing: "Preparing sync\u2026", downloading: "\u2193 Downloading", uploading: "\u2191 Uploading", comparing: "Comparing", saving: "Saving", hashing: "Hashing", settingsFinished: "Settings and plugins finished.", checked: "checked", skipped: "skipped", failed: "failed", reportSettingsFailed: "Settings and plugins: failed", reportSettingsSkipped: "Settings and plugins: skipped", reportSettingsSynced: "Settings and plugins: synced", reportSettingsNotSynced: "Settings and plugins: not synced by your settings", reportSettings: "Settings and plugins", upToDate: "Up to date.", notesFailed: "Notes: failed", notesSkipped: "Notes: skipped (over the file size limit)", showDetails: "Show details", statusUpToDate: "up to date", statusConflicts: "\u26A0 {{count}} conflict(s)", noticeConflicts: 'Both sides changed; Drive\u2019s version saved as a "(conflict \u2026)" copy:\\n{{paths}}', noticeFailures: "{{count}} file(s) failed to sync. First: {{error}}", androidFallback: "Switching to whole-file writes on this device.", androidLimit: "the most this device can sync because its storage reports wrong sizes for appended files (see issue #5)" },
-  zh: { syncNow: "\u7ACB\u5373\u540C\u6B65", progress: "\u67E5\u770B\u540C\u6B65\u9032\u5EA6", report: "\u67E5\u770B\u4E0A\u6B21\u540C\u6B65\u5831\u544A", idle: "Parallel Sync\uFF1A\u9592\u7F6E", syncing: "Parallel Sync\uFF1A\u540C\u6B65\u4E2D\u2026", error: "Parallel Sync\uFF1A\u932F\u8AA4", account: "Google \u5E33\u6236", sync: "\u540C\u6B65", support: "\u652F\u6301", language: "\u8A9E\u8A00 / Language", auto: "\u81EA\u52D5", chinese: "\u4E2D\u6587", english: "English", updateCheck: "\u6AA2\u67E5\u66F4\u65B0", autoUpdate: "\u81EA\u52D5\u6AA2\u67E5\u66F4\u65B0", latest: "\u76EE\u524D\u5DF2\u662F\u6700\u65B0\u7248\u672C\u3002", unavailable: "\u627E\u4E0D\u5230\u66F4\u65B0\uFF0C\u53EF\u80FD\u662F\u9084\u6C92\u767C\u5E03\u65B0\u7248\u672C\uFF0C\u6216\u662F\u7DB2\u7D61\u9023\u4E0D\u4E0A\u3002", update: "\u66F4\u65B0", version: "\u7576\u524D\u7248\u672C", oauthId: "OAuth \u7528\u6236\u7AEF ID", oauthHelp: "\u53BB Google Cloud Console \u7684\u300C\u6191\u8B49\u300D\u9801\u9762\u5EFA\u7ACB\uFF0C\u985E\u578B\u9078\u300CWeb \u61C9\u7528\u7A0B\u5F0F\u300D\u3002", oauthSecret: "OAuth \u7528\u6236\u7AEF\u5BC6\u9470", status: "\u72C0\u614B", signedIn: "\u5DF2\u767B\u5165\u3002", signedOut: "\u5C1A\u672A\u767B\u5165\u3002", signinAgain: "\u91CD\u65B0\u767B\u5165", signin: "\u4F7F\u7528 Google \u767B\u5165", credentialsFirst: "\u5148\u586B\u597D\u7528\u6236\u7AEF ID \u548C\u5BC6\u9470\uFF0C\u518D\u767B\u5165\u3002", tokenCopy: "\u8907\u88FD\u5237\u65B0\u4EE4\u724C", tokenCopied: "\u5DF2\u8907\u88FD\u5237\u65B0\u4EE4\u724C\uFF0C\u8ACB\u59A5\u5584\u4FDD\u7BA1\uFF0C\u4E0D\u8981\u5916\u50B3\u3002", signout: "\u767B\u51FA", manualToken: "\u5237\u65B0\u4EE4\u724C\uFF08\u624B\u52D5\u586B\u5BEB\uFF09", tokenHelp: "\u4E0D\u60F3\u5728\u9019\u53F0\u88DD\u7F6E\u767B\u5165\u7684\u8A71\uFF0C\u4E5F\u53EF\u4EE5\u628A\u53E6\u4E00\u53F0\u88DD\u7F6E\u7684\u5237\u65B0\u4EE4\u724C\u8CBC\u5230\u9019\u88E1\u3002", redirect: "\u767B\u5165\u56DE\u8ABF\u9801\u9762", redirectHelp: "\u9019\u88E1\u586B\u7684\u5730\u5740\uFF0C\u5FC5\u9808\u548C OAuth \u7528\u6236\u7AEF\u88E1\u767B\u8A18\u7684\u56DE\u8ABF\u5730\u5740\u4E00\u5B57\u4E0D\u5DEE\u3002\u6C92\u4EC0\u9EBC\u7279\u6B8A\u9700\u8981\u5C31\u4FDD\u6301\u9810\u8A2D\uFF0C\u4E0D\u8981\u6539\u3002", syncHelp: "\u4E5F\u53EF\u4EE5\u9EDE\u5DE6\u5074\u529F\u80FD\u5340\u7684\u5716\u793A\uFF0C\u6216\u5F9E\u547D\u4EE4\u9762\u677F\u57F7\u884C\u3002", driveFolder: "Google Drive \u8CC7\u6599\u593E", folderHelp: "\u540C\u6B65\u6574\u500B\u4FDD\u7BA1\u5EAB\u6642\u7528\u7684\u8CC7\u6599\u593E\u3002\u586B\u300C\u6211\u7684\u96F2\u7AEF\u786C\u789F\u300D\u4E0B\u7684\u8DEF\u5F91\uFF0C\u4F8B\u5982 Obsidian/Notes\uFF0C\u4E0D\u5B58\u5728\u6703\u81EA\u52D5\u5EFA\u7ACB\uFF1B\u4E5F\u53EF\u4EE5\u8CBC\u5225\u4EBA\u5171\u4EAB\u7D66\u4F60\u7684\u8CC7\u6599\u593E\u9023\u7D50\uFF0C\u6216\u586B id:<folderId>\u3002", moreFolders: "\u66F4\u591A\u8CC7\u6599\u593E", addFolder: "\u65B0\u589E\u8CC7\u6599\u593E", removePair: "\u4E0D\u518D\u540C\u6B65\u9019\u500B\u8CC7\u6599\u593E\uFF08\u6A94\u6848\u4E0D\u6703\u522A\uFF09", autoInterval: "\u81EA\u52D5\u540C\u6B65\u9593\u9694\uFF08\u5206\u9418\uFF09", autoIntervalHelp: "\u586B 0 \u5C31\u662F\u4E0D\u81EA\u52D5\u540C\u6B65\u3002", startup: "\u958B\u555F Obsidian \u6642\u81EA\u52D5\u540C\u6B65", deletes: "\u540C\u6B65\u522A\u9664", deleteHelp: "一邊刪掉筆記，另一邊也會跟著移到垃圾桶（Drive 垃圾桶或 Obsidian 垃圾桶）。關掉這個開關，刪除就只發生在你操作的那一邊，另一邊的副本會留著，也不會被同步回來。之後重新開啟，這些刪除會在下一次同步時補上。", maxSize: "\u55AE\u500B\u6A94\u6848\u5927\u5C0F\u4E0A\u9650\uFF08MB\uFF09", chunkSize: "\u5206\u584A\u50B3\u8F38\u5927\u5C0F\uFF08MiB\uFF09", exclude: "\u6392\u9664\u898F\u5247", resetState: "\u91CD\u7F6E\u540C\u6B65\u72C0\u614B", reset: "\u91CD\u7F6E", resetDone: "\u540C\u6B65\u72C0\u614B\u5DF2\u91CD\u7F6E\u3002", pluginsHeading: "\u5916\u639B\u548C\u504F\u597D\u8A2D\u5B9A", syncSettings: "\u540C\u6B65 Obsidian \u8A2D\u5B9A\u548C\u5916\u639B", separatePlugins: "\u9019\u4E9B\u5916\u639B\u4E0D\u8981\u540C\u6B65", supportTitle: "Parallel Sync", noReport: "Obsidian \u958B\u555F\u5F8C\u9084\u6C92\u540C\u6B65\u904E\u3002", finished: "\u5B8C\u6210\u6642\u9593", noIssues: "\u6C92\u6709\u8DF3\u904E\u7684\uFF0C\u4E5F\u6C92\u6709\u5931\u6557\u7684\u3002", lastReport: "\u4E0A\u6B21\u540C\u6B65\u5831\u544A", updated: "Parallel Sync \u5DF2\u66F4\u65B0\u3002\u91CD\u555F Obsidian\uFF0C\u6216\u8005\u5148\u505C\u7528\u518D\u91CD\u65B0\u555F\u7528\u63D2\u4EF6\uFF0C\u65B0\u7248\u672C\u624D\u6703\u751F\u6548\u3002", updateFailed: "Parallel Sync \u66F4\u65B0\u5931\u6557", updateAvailable: "Parallel Sync \u6709\u65B0\u7248\u672C v", never: "\u5F9E\u672A\u540C\u6B65", progressSettingsStart: "\u6B63\u5728\u6AA2\u67E5\u8A2D\u5B9A\u8207\u5916\u639B\u2026", progressSettingsCount: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressFilesCount: "\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressScan: "\u6B63\u5728\u770B\u96F2\u7AEF\u6709\u54EA\u4E9B\u6A94\u6848\u2026 {{folders}} \u500B\u8CC7\u6599\u593E\uFF0C{{items}} \u500B\u9805\u76EE", progressPreparing: "\u6B63\u5728\u6E96\u5099\u540C\u6B65\u2026", downloading: "\u2193 \u6B63\u5728\u4E0B\u8F09", uploading: "\u2191 \u6B63\u5728\u4E0A\u50B3", comparing: "\u6B63\u5728\u6BD4\u8F03", saving: "\u6B63\u5728\u5132\u5B58", hashing: "\u6B63\u5728\u6838\u5C0D\u6A94\u6848\u5167\u5BB9", settingsFinished: "\u8A2D\u5B9A\u8207\u5916\u639B\u5DF2\u5B8C\u6210\u3002", checked: "\u5DF2\u6AA2\u67E5", skipped: "\u5DF2\u7565\u904E", failed: "\u5931\u6557", reportSettingsFailed: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5931\u6557", reportSettingsSkipped: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u7565\u904E", reportSettingsSynced: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u540C\u6B65", reportSettingsNotSynced: "\u8A2D\u5B9A\u548C\u5916\u639B\uFF1A\u6309\u4F60\u7684\u8A2D\u5B9A\uFF0C\u9019\u6B21\u6C92\u540C\u6B65", reportSettings: "\u8A2D\u5B9A\u8207\u5916\u639B", upToDate: "\u5DF2\u662F\u6700\u65B0\u3002", notesFailed: "\u7B46\u8A18\uFF1A\u5931\u6557", notesSkipped: "\u7B46\u8A18\uFF1A\u8DF3\u904E\u4E86\uFF08\u6A94\u6848\u592A\u5927\uFF09", showDetails: "\u986F\u793A\u8A73\u60C5", statusUpToDate: "\u5DF2\u662F\u6700\u65B0", statusConflicts: "\u26A0 {{count}} \u500B\u885D\u7A81", noticeConflicts: "\u672C\u5730\u548C\u96F2\u7AEF\u90FD\u6539\u904E\uFF0C\u96F2\u7AEF\u90A3\u4EFD\u5DF2\u7D93\u53E6\u5B58\u6210\u300C\uFF08\u885D\u7A81 \u2026\uFF09\u300D\u526F\u672C\uFF1A\n{{paths}}", noticeFailures: "\u6709 {{count}} \u500B\u6A94\u6848\u540C\u6B65\u5931\u6557\uFF0C\u7B2C\u4E00\u500B\u662F\uFF1A{{error}}", androidFallback: "\u9019\u53F0\u88DD\u7F6E\u6539\u7528\u6574\u6A94\u5BEB\u5165\u4E86\u3002", androidLimit: "\u9019\u53F0\u88DD\u7F6E\u6700\u591A\u53EA\u80FD\u540C\u6B65\u9019\u9EBC\u591A\uFF0C\u56E0\u70BA\u5B83\u56DE\u5831\u7684\u6A94\u6848\u5927\u5C0F\u4E0D\u6E96\uFF08\u898B issue #5\uFF09" }
+  en: { syncNow: "Sync now", progress: "Show sync progress", report: "Show last sync report", idle: "Parallel Sync: idle", syncing: "Parallel Sync: syncing\u2026", error: "Parallel Sync: error", account: "Google account", sync: "Sync", support: "Support", language: "Language", auto: "Auto", chinese: "\u4E2D\u6587", english: "English", updateCheck: "Check for updates", autoUpdate: "Check for updates automatically", latest: "You are using the latest version.", unavailable: "Couldn't check for updates. There may be no new release yet, or the network is unreachable.", update: "Update", version: "Current version", oauthId: "OAuth client ID", oauthHelp: "Create one in Google Cloud Console under Credentials, and choose \"Web application\" as the type.", oauthSecret: "OAuth client secret", status: "Status", signedIn: "Signed in.", signedOut: "Not signed in.", signinAgain: "Sign in again", signin: "Sign in with Google", credentialsFirst: "Enter the client ID and secret first.", tokenCopy: "Copy refresh token", tokenCopied: "Refresh token copied. Keep it private.", signout: "Sign out", manualToken: "Refresh token (manual)", tokenHelp: "Optional. Paste a token from another device instead of signing in here.", redirect: "Sign-in callback page", redirectHelp: "This must match the callback address registered on your OAuth client exactly. Leave the default unless you have a reason to change it.", syncHelp: "Also available from the ribbon icon and the command palette.", driveFolder: "Google Drive folder", folderHelp: "The folder used to sync the whole vault. Path under \"My Drive\", e.g. Obsidian/Notes (created if it doesn't exist), or paste the link of a folder shared with you, or enter id:<folderId>.", moreFolders: "More synced folders", addFolder: "Add a synced folder", removePair: "Stop syncing this folder (no files are deleted)", autoInterval: "Auto-sync every (minutes)", autoIntervalHelp: "0 turns auto-sync off.", startup: "Sync when Obsidian starts", deletes: "Sync deletions", deleteHelp: "Deleting a note on one side moves it to the trash on the other side too (Google Drive trash or Obsidian trash). When this is off, a deletion only happens on the side where you deleted it: the other copy is kept and won't be synced back. Turn it back on and those deletions will be applied on the next sync.", maxSize: "Max file size (MB)", chunkSize: "Transfer chunk size (MiB)", exclude: "Exclude", resetState: "Reset sync state", reset: "Reset", resetDone: "Sync state reset.", pluginsHeading: "Plugins and preferences", syncSettings: "Sync Obsidian settings and plugins", separatePlugins: "Don't sync these plugins", supportTitle: "Parallel Sync", noReport: "No sync has run since Obsidian started.", finished: "Finished at", noIssues: "No files were skipped and none failed.", lastReport: "last sync report", updated: "Parallel Sync updated. Restart Obsidian or disable and re-enable the plugin to apply.", updateFailed: "Parallel Sync update failed", updateAvailable: "Parallel Sync v", never: "Never synced", progressSettingsStart: "Checking settings and plugins\u2026", progressSettingsCount: "Settings and plugins: {{done}}/{{total}} files checked", progressFilesCount: "{{done}}/{{total}} files checked", progressScan: "Scanning Drive\u2026 {{folders}} folders, {{items}} items", progressPreparing: "Preparing sync\u2026", downloading: "\u2193 Downloading", uploading: "\u2191 Uploading", comparing: "Comparing", saving: "Saving", hashing: "Checking file contents", settingsFinished: "Settings and plugins synced.", checked: "checked", skipped: "skipped", failed: "failed", reportSettingsFailed: "Settings and plugins: sync failed", reportSettingsSkipped: "Settings and plugins: skipped", reportSettingsSynced: "Settings and plugins: synced", reportSettingsNotSynced: "Settings and plugins: not synced (turned off in settings)", reportSettings: "Settings and plugins", upToDate: "Up to date.", notesFailed: "Notes: sync failed", notesSkipped: "Notes: skipped (over the file size limit)", showDetails: "Show details", statusUpToDate: "up to date", statusConflicts: "\u26A0 {{count}} conflict(s)", noticeConflicts: 'Both sides changed; Drive\u2019s version saved as a "(conflict \u2026)" copy:\\n{{paths}}', noticeFailures: "{{count}} file(s) failed to sync. First: {{error}}", androidFallback: "Switching to whole-file writes on this device.", androidLimit: "the most this device can sync, because it reports file sizes incorrectly for appended files (see issue #5)" },
+  zh: { syncNow: "\u7ACB\u5373\u540C\u6B65", progress: "\u67E5\u770B\u540C\u6B65\u9032\u5EA6", report: "\u67E5\u770B\u4E0A\u6B21\u540C\u6B65\u5831\u544A", idle: "Parallel Sync：就緒", syncing: "Parallel Sync\uFF1A\u540C\u6B65\u4E2D\u2026", error: "Parallel Sync：出錯了", account: "Google \u5E33\u6236", sync: "\u540C\u6B65", support: "\u652F\u6301", language: "\u8A9E\u8A00 / Language", auto: "\u81EA\u52D5", chinese: "\u4E2D\u6587", english: "English", updateCheck: "\u6AA2\u67E5\u66F4\u65B0", autoUpdate: "\u81EA\u52D5\u6AA2\u67E5\u66F4\u65B0", latest: "\u76EE\u524D\u5DF2\u662F\u6700\u65B0\u7248\u672C\u3002", unavailable: "檢查不到更新，可能是還沒有新版本，或是網路連不上。", update: "\u66F4\u65B0", version: "目前版本", oauthId: "OAuth \u7528\u6236\u7AEF ID", oauthHelp: "去 Google Cloud Console 的「憑證」頁面建立 OAuth 用戶端，類型選「Web 應用程式」。", oauthSecret: "OAuth \u7528\u6236\u7AEF\u5BC6\u9470", status: "\u72C0\u614B", signedIn: "\u5DF2\u767B\u5165\u3002", signedOut: "\u5C1A\u672A\u767B\u5165\u3002", signinAgain: "\u91CD\u65B0\u767B\u5165", signin: "\u4F7F\u7528 Google \u767B\u5165", credentialsFirst: "\u5148\u586B\u597D\u7528\u6236\u7AEF ID \u548C\u5BC6\u9470\uFF0C\u518D\u767B\u5165\u3002", tokenCopy: "\u8907\u88FD\u5237\u65B0\u4EE4\u724C", tokenCopied: "\u5DF2\u8907\u88FD\u5237\u65B0\u4EE4\u724C\uFF0C\u8ACB\u59A5\u5584\u4FDD\u7BA1\uFF0C\u4E0D\u8981\u5916\u50B3\u3002", signout: "\u767B\u51FA", manualToken: "\u5237\u65B0\u4EE4\u724C\uFF08\u624B\u52D5\u586B\u5BEB\uFF09", tokenHelp: "\u4E0D\u60F3\u5728\u9019\u53F0\u88DD\u7F6E\u767B\u5165\u7684\u8A71\uFF0C\u4E5F\u53EF\u4EE5\u628A\u53E6\u4E00\u53F0\u88DD\u7F6E\u7684\u5237\u65B0\u4EE4\u724C\u8CBC\u5230\u9019\u88E1\u3002", redirect: "\u767B\u5165\u56DE\u8ABF\u9801\u9762", redirectHelp: "\u9019\u88E1\u586B\u7684\u5730\u5740\uFF0C\u5FC5\u9808\u548C OAuth \u7528\u6236\u7AEF\u88E1\u767B\u8A18\u7684\u56DE\u8ABF\u5730\u5740\u4E00\u5B57\u4E0D\u5DEE\u3002\u6C92\u4EC0\u9EBC\u7279\u6B8A\u9700\u8981\u5C31\u4FDD\u6301\u9810\u8A2D\uFF0C\u4E0D\u8981\u6539\u3002", syncHelp: "\u4E5F\u53EF\u4EE5\u9EDE\u5DE6\u5074\u529F\u80FD\u5340\u7684\u5716\u793A\uFF0C\u6216\u5F9E\u547D\u4EE4\u9762\u677F\u57F7\u884C\u3002", driveFolder: "Google Drive \u8CC7\u6599\u593E", folderHelp: "同步整個保管庫時用的資料夾。填「我的雲端硬碟」下的路徑，例如 Obsidian/Notes，不存在會自動建立；也可以貼別人共用給你的資料夾連結，或填 id:<folderId>。", moreFolders: "其他同步資料夾", addFolder: "新增一組同步資料夾", removePair: "不再同步這個資料夾（不會刪除任何檔案）", autoInterval: "\u81EA\u52D5\u540C\u6B65\u9593\u9694\uFF08\u5206\u9418\uFF09", autoIntervalHelp: "\u586B 0 \u5C31\u662F\u4E0D\u81EA\u52D5\u540C\u6B65\u3002", startup: "Obsidian 啟動時自動同步", deletes: "\u540C\u6B65\u522A\u9664", deleteHelp: "一邊刪掉筆記，另一邊也會跟著移到垃圾桶（Google Drive 垃圾桶或 Obsidian 垃圾桶）。關掉這個開關，刪除就只發生在你操作的那一邊，另一邊的副本會留著，也不會被同步回來。之後重新開啟，這些刪除會在下一次同步時補上。", maxSize: "單一檔案大小上限（MB）", chunkSize: "分段傳輸大小（MiB）", exclude: "\u6392\u9664\u898F\u5247", resetState: "\u91CD\u7F6E\u540C\u6B65\u72C0\u614B", reset: "\u91CD\u7F6E", resetDone: "\u540C\u6B65\u72C0\u614B\u5DF2\u91CD\u7F6E\u3002", pluginsHeading: "外掛與偏好設定", syncSettings: "同步 Obsidian 設定與外掛", separatePlugins: "\u9019\u4E9B\u5916\u639B\u4E0D\u8981\u540C\u6B65", supportTitle: "Parallel Sync", noReport: "Obsidian 啟動後還沒同步過。", finished: "\u5B8C\u6210\u6642\u9593", noIssues: "沒有檔案被跳過，也沒有同步失敗的。", lastReport: "\u4E0A\u6B21\u540C\u6B65\u5831\u544A", updated: "Parallel Sync 已更新。重啟 Obsidian，或者先停用再重新啟用外掛，新版本才會生效。", updateFailed: "Parallel Sync \u66F4\u65B0\u5931\u6557", updateAvailable: "Parallel Sync 有新版本可用：v", never: "\u5F9E\u672A\u540C\u6B65", progressSettingsStart: "\u6B63\u5728\u6AA2\u67E5\u8A2D\u5B9A\u8207\u5916\u639B\u2026", progressSettingsCount: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressFilesCount: "\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressScan: "正在掃描 Google Drive… {{folders}} 個資料夾，共 {{items}} 個項目", progressPreparing: "\u6B63\u5728\u6E96\u5099\u540C\u6B65\u2026", downloading: "\u2193 \u6B63\u5728\u4E0B\u8F09", uploading: "\u2191 \u6B63\u5728\u4E0A\u50B3", comparing: "正在比對內容", saving: "\u6B63\u5728\u5132\u5B58", hashing: "\u6B63\u5728\u6838\u5C0D\u6A94\u6848\u5167\u5BB9", settingsFinished: "設定與外掛同步完成。", checked: "\u5DF2\u6AA2\u67E5", skipped: "已跳過", failed: "\u5931\u6557", reportSettingsFailed: "設定與外掛：同步失敗", reportSettingsSkipped: "設定與外掛：已跳過", reportSettingsSynced: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u540C\u6B65", reportSettingsNotSynced: "設定與外掛：按你的設定，這次沒同步", reportSettings: "\u8A2D\u5B9A\u8207\u5916\u639B", upToDate: "全部已是最新。", notesFailed: "筆記：同步失敗", notesSkipped: "\u7B46\u8A18\uFF1A\u8DF3\u904E\u4E86\uFF08\u6A94\u6848\u592A\u5927\uFF09", showDetails: "\u986F\u793A\u8A73\u60C5", statusUpToDate: "\u5DF2\u662F\u6700\u65B0", statusConflicts: "\u26A0 {{count}} \u500B\u885D\u7A81", noticeConflicts: "本地和雲端都改過，雲端那份已經另存成「(conflict …)」副本：\n{{paths}}", noticeFailures: "有 {{count}} 個檔案同步失敗，第一個錯誤是：{{error}}", androidFallback: "這台裝置已改用整檔寫入。", androidLimit: "這台裝置最多只能同步這麼多，因為它回報的檔案大小不正確（詳見 issue #5）" }
 };
 function resolveLanguage(language, stored, locale) {
   if (language !== "auto") return language;
@@ -1249,130 +1249,130 @@ Object.assign(dict.en, {
   syncModeOff: "Off (two-way)",
   syncModeLocal: "Local wins (upload only)",
   syncModeCloud: "Cloud wins (download only)",
-  moreFoldersHelp: 'Sync a vault folder with a different Drive folder, e.g. vault "Work" with a folder your team shares. The whole-vault folder above leaves these vault folders alone. For a folder shared with you or under Computers, paste its drive.google.com link. Shared Drives are not supported.',
-  vaultFolder: "Vault folder: {{name}}", newFolderPair: "New folder pair",
+  moreFoldersHelp: "Sync one vault folder with a different Drive folder, e.g. your vault's \"Work\" folder with a folder your team shares. The whole-vault sync above leaves these folders alone. For a folder shared with you or under Computers, paste its drive.google.com link. Shared Drives aren't supported yet.",
+  vaultFolder: "Vault folder: {{name}}", newFolderPair: "New synced folder",
   vaultFolderPlaceholder: "Vault folder, e.g. Work", driveFolderPlaceholder: "Drive folder",
-  maxSizeHelp: "Larger files are skipped (listed in the sync notice). Keeps phones from running out of memory. 0 = no limit.",
-  chunkSizeHelp: "Android downloads and uploads. Larger blocks reduce requests but use more memory. Applies to the next file transfer; smaller files use a single block.",
-  excludeHelp: "Folder names (node_modules/, any depth), /Top/level/ paths, *.ext patterns, or file names. Excluded folders aren't scanned in Drive.",
-  resetHelp: "Forgets what was synced. Next sync compares every file by content; nothing is deleted.",
-  viewOnly: "View only: Drive changes download here; edits on this device stay local.",
-  sharedDriveUnsupported: "Folders in Shared Drives are not supported.",
-  manageAccess: "Manage who can access this Drive folder",
+  maxSizeHelp: "Files larger than this are skipped and listed in the sync notice, so phones don't run out of memory. 0 means no limit.",
+  chunkSizeHelp: "Chunk size for uploads and downloads on Android. Larger chunks mean fewer requests but use more memory. Takes effect from the next file; files smaller than one chunk are sent in one go.",
+  excludeHelp: "One rule per line: a folder name (e.g. node_modules/, at any depth), a path (e.g. /Top/level/), an extension (e.g. *.ext), or a file name. Excluded folders aren't scanned on Drive either.",
+  resetHelp: "Forgets what has been synced so far. The next sync compares every file by content again; nothing is deleted.",
+  viewOnly: "View-only folder: changes on Drive download to this device, but edits made here stay local and aren't uploaded.",
+  sharedDriveUnsupported: "Folders in Shared Drives aren't supported yet.",
+  manageAccess: "Manage sharing for this Drive folder",
   syncSettingsHelp: "Keeps Obsidian settings, themes and community plugins the same on every device, using the vault's config folder inside the whole-vault Drive folder. The first time you turn this on, this device takes the settings already in Drive. Parallel Sync's own settings and each device's window layout are never synced. Restart Obsidian after changes arrive.",
   coreSettings: "Core settings and hotkeys", coreSettingsHelp: "Editor, files and links, hotkeys, core plugins and their options.",
   appearance: "Appearance", appearanceHelp: "Theme choice, installed themes and CSS snippets.",
-  pluginList: "Enabled plugins list", pluginListHelp: "Which community plugins are turned on.",
-  installedPlugins: "Installed plugins", installedPluginsHelp: "Community plugins and their settings.",
-  separatePluginsHelp: "One plugin folder name per line (as in the config folder's plugins/ folder). These plugins, and whether they're turned on, stay separate on each device.",
+  pluginList: "Enabled plugins list", pluginListHelp: "Records which community plugins are turned on, so other devices turn on the same ones.",
+  installedPlugins: "Installed plugins", installedPluginsHelp: "The community plugins you've installed, along with their settings.",
+  separatePluginsHelp: "One plugin folder name per line (the name you see in the config folder's plugins/ folder). These plugins are managed separately on each device: installing or turning them on in one place won't affect the others.",
   separatePluginsPlaceholder: "One per line, e.g. obsidian-git",
   reportTitle: "Parallel Sync: last sync report", finishedAt: "Finished {{time}}.",
   filesChecked: "{{count}} file(s) checked", outcomeDownloaded: "downloaded", outcomeUploaded: "uploaded",
-  outcomeDeletedHere: "deleted here", outcomeMovedTrash: "moved to Drive trash",
+  outcomeDeletedHere: "deleted locally", outcomeMovedTrash: "moved to Google Drive trash",
   ribbonSync: "Sync with Google Drive", commandSyncNow: "Parallel Sync: Sync now",
   commandProgress: "Parallel Sync: Show sync progress", commandReport: "Parallel Sync: Show last sync report",
-  interruptedNotice: "Parallel Sync: the last sync didn't finish (Obsidian closed or crashed). Auto-sync on startup was skipped. Progress was saved, so tap Sync now to resume.",
-  preparingSignIn: "Preparing sign-in\u2026 tap Sign in with Google again in a moment.",
-  browserOpenFailed: "Couldn't open your browser. The sign-in link was copied: paste it into Safari or Chrome.",
+  interruptedNotice: "Parallel Sync: the last sync didn't finish (Obsidian was closed or crashed), so auto-sync on startup was skipped. Your progress was saved — run Sync now to pick up where it left off.",
+  preparingSignIn: "Preparing sign-in… wait a moment, then click Sign in with Google again.",
+  browserOpenFailed: "Couldn't open your browser. The sign-in link has been copied — paste it into Safari or Chrome to open it.",
   finishSignIn: "Finish signing in in your browser. It will send you back to Obsidian.",
   signedInNotice: "Parallel Sync: signed in to Google Drive.",
   signInFailed: "Parallel Sync sign-in failed: {{error}}",
-  googleReturned: "Google returned: {{error}}", noSignInCode: "No sign-in code was received.",
-  signInExpired: "This sign-in link expired or wasn't started on this device. Tap Sign in with Google again.",
-  signInStateMismatch: "Sign-in state didn't match. Tap Sign in with Google again.",
+  googleReturned: "Google returned an error: {{error}}", noSignInCode: "No sign-in code was received.",
+  signInExpired: "This sign-in link has expired, or sign-in wasn't started on this device. Click Sign in with Google to try again.",
+  signInStateMismatch: "The sign-in check didn't match. Click Sign in with Google to try again.",
   notSignedIn: "Not signed in to Google Drive.",
   noSyncProgress: "No sync in progress.", syncAlreadyRunning: "Sync already running.",
-  setupFirst: "Parallel Sync: set up and sign in from the plugin settings first.",
-  syncFailed: "Parallel Sync failed: {{error}}", updateAvailableNotice: "{{prefix}}{{version}} available.",
-  pairSetBoth: "Set both a vault folder and a Drive folder.", pairHidden: "Hidden folders can't be synced.",
-  pairOverlap: '"{{name}}" overlaps another folder pair.', folderPair: 'Folder pair "{{name}}": {{message}}',
-  wholeVaultSharedDrive: "The whole-vault Drive folder is in a Shared Drive, which is not supported.",
-  settingsSkippedViewOnly: "Settings sync skipped: the whole-vault Drive folder is view-only for you.",
-  settingsNotRunViewOnly: "Didn't run: the whole-vault Drive folder is view-only for you.",
-  settingsNotFinished: "Didn't finish: {{error}}", driveFolderFallback: "Drive folder",
-  readOnlyKept: "{{count}} change(s) in view-only folders stayed on this device (edits are kept as \"(local edit \u2026)\" copies):\n{{paths}}",
+  setupFirst: "Parallel Sync: finish setup and sign in in the plugin settings first.",
+  syncFailed: "Sync failed: {{error}}", updateAvailableNotice: "{{prefix}}{{version}} available.",
+  pairSetBoth: "Enter both a vault folder and a Drive folder.", pairHidden: "Hidden folders can't be synced.",
+  pairOverlap: "{{name}} overlaps another synced folder. Choose a different one.", folderPair: "Synced folder \"{{name}}\": {{message}}",
+  wholeVaultSharedDrive: "The Drive folder for the whole vault is in a Shared Drive, which isn't supported yet.",
+  settingsSkippedViewOnly: "Settings sync skipped: you only have view access to the vault's Drive folder, so settings can't be written there.",
+  settingsNotRunViewOnly: "Not run: you only have view access to the vault's Drive folder.",
+  settingsNotFinished: "Not finished: {{error}}", driveFolderFallback: "Drive folder",
+  readOnlyKept: "{{count}} change(s) in view-only folders were kept on this device only (saved as \"(local edit …)\" copies):\n{{paths}}",
   settingsArrived: "Parallel Sync: settings or plugins arrived from another device. Restart Obsidian to apply them.",
   skippedOverSize: "Skipped {{count}} file(s) over {{size}} MB:\n{{paths}}",
-  tokenExchangeFailed: "Token exchange failed ({{status}}): {{detail}}",
-  noRefreshToken: "Google did not return a refresh token. Remove the app at myaccount.google.com/permissions and sign in again.",
-  clientRejected: "Google rejected the client ID/secret. If you switched OAuth clients, sign in again with the new one.",
+  tokenExchangeFailed: "Failed to exchange the sign-in code for a token ({{status}}): {{detail}}",
+  noRefreshToken: "Google didn't return a refresh token. Remove this app's access at myaccount.google.com/permissions, then sign in again.",
+  clientRejected: "Google rejected this client ID and secret. If you switched OAuth clients, sign in again with the new one.",
   tokenRefreshFailed: "Token refresh failed ({{status}}): {{detail}}",
-  duplicateDriveName: "Duplicate name in Drive, ignoring extra copy: {{path}}",
-  reasonWindowLayout: "window layout stays on each device",
-  reasonOwnData: "Parallel Sync's own sign-in data stays on each device",
-  reasonSeparate: 'listed under "Do not sync these plugins"',
-  reasonCategoryOff: '"{{category}}" is turned off in Parallel Sync settings sync options',
-  invalidPluginList: "Local community-plugins.json is not valid JSON",
-  recoveryNeeded: "interrupted transfer needs recovery before syncing",
-  recoveryDone: "Interrupted transfer recovered; copies retained at {{path}}",
-  recoveryAttention: "Transfer recovery needs attention; copies preserved at {{path}}",
-  readOnlyUpload: "Read-only folder: uploads are not allowed",
+  duplicateDriveName: "There's a duplicate file name on Drive; the extra copy was ignored: {{path}}",
+  reasonWindowLayout: "the window layout is kept separately on each device",
+  reasonOwnData: "Parallel Sync's own sign-in data isn't synced; each device signs in separately",
+  reasonSeparate: "listed under \"Don't sync these plugins\"",
+  reasonCategoryOff: "\"{{category}}\" is turned off in settings, so it isn't synced",
+  invalidPluginList: "The local community-plugins.json isn't valid JSON and couldn't be read",
+  recoveryNeeded: "the interrupted transfer must be recovered before syncing can continue",
+  recoveryDone: "The interrupted transfer has been recovered; copies are kept at {{path}}",
+  recoveryAttention: "Transfer recovery needs your attention; copies are kept at {{path}}",
+  readOnlyUpload: "This folder is view-only, so uploads aren't allowed",
   excludesDefault: "# One rule per line. Hidden files/folders and the vault config folder are always skipped.\n# Examples:  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n"
 });
 Object.assign(dict.zh, {
   syncMode: "同步模式",
-  syncModeHelp: "關閉：正常雙向同步。本地為準：只上傳，雲端改了什麼、刪了什麼，都不會動到你本地的檔案。雲端為準：只下載，你在本地的修改和刪除都不會上傳。刪除要不要同步，還是看上面的「同步刪除」開關。這個模式只管筆記和檔案，不管設定和外掛同步；設成「僅供檢視」的資料夾，還是只能檢視。",
+  syncModeHelp: "關閉：正常雙向同步。本地為準：只上傳，雲端改了什麼、刪了什麼，都不會動到你本地的檔案。雲端為準：只下載，你在本地的修改和刪除都不會上傳。刪除要不要同步，還是看上面的「同步刪除」開關。這個模式只影響筆記與檔案，不影響設定與外掛同步；設成「僅供檢視」的資料夾，還是只能檢視。",
   syncModeOff: "關閉（雙向）",
   syncModeLocal: "本地為準（只上傳）",
   syncModeCloud: "雲端為準（只下載）",
-  moreFoldersHelp: "可以把保管庫裡的某個資料夾，單獨同步到雲端硬碟的另一個資料夾，例如把「Work」同步到團隊共享的資料夾。上面那個整個保管庫的同步，不會碰這些單獨配對的資料夾。如果資料夾是別人共享給你的，或在「電腦」下面，把它的 drive.google.com 連結貼進來就行。共用雲端硬碟（Shared Drives）暫時不支援。",
-  vaultFolder: "保管庫資料夾：{{name}}", newFolderPair: "新增資料夾配對",
+  moreFoldersHelp: "可以把保管庫裡的某個資料夾，單獨同步到 Google Drive 的另一個資料夾，例如把「Work」同步到團隊共用的資料夾。上方「整個保管庫」的同步不會處理這些單獨配對的資料夾。如果資料夾是別人共用給你的，或在「電腦」底下，把它的 drive.google.com 連結貼進來就行。共用雲端硬碟（Shared Drives）目前不支援。",
+  vaultFolder: "保管庫資料夾：{{name}}", newFolderPair: "新增一組同步資料夾",
   vaultFolderPlaceholder: "保管庫資料夾，例如 Work", driveFolderPlaceholder: "雲端硬碟資料夾",
-  maxSizeHelp: "超過這個大小的檔案會跳過不同步，並在同步通知裡列出來，免得手機記憶體不夠用。填 0 表示不限制。",
-  chunkSizeHelp: "Android 上傳、下載時分塊傳輸的大小。塊越大，請求次數越少，但越佔記憶體。改完從下一個檔案開始生效；比一塊還小的檔案會一次傳完。",
-  excludeHelp: "寫法：一行一條。可以寫資料夾名稱（例如 node_modules/，任何一層都算）、路徑（例如 /Top/level/）、副檔名規則（例如 *.ext），或直接寫檔案名稱。被排除的資料夾，雲端那邊也不會去掃。",
-  resetHelp: "清掉插件記住的同步狀態。下次同步會把每個檔案的內容重新比對一遍，不會刪任何檔案。",
-  viewOnly: "僅供檢視：雲端的變化會下載到這台裝置，但你在這台裝置上的修改只留在本地，不會上傳。",
-  sharedDriveUnsupported: "共用雲端硬碟裡的資料夾暫時不支援。",
-  manageAccess: "管理這個資料夾的共享權限",
+  maxSizeHelp: "超過這個大小的檔案會被跳過、不會同步，並在同步通知裡列出來，免得手機記憶體不足。填 0 表示不限制。",
+  chunkSizeHelp: "Android 上傳、下載時每段傳輸的大小。每段越大，請求次數越少，但越佔記憶體。改完從下一個檔案開始生效；比一段還小的檔案會一次傳完。",
+  excludeHelp: "寫法：一行一條。可以寫資料夾名稱（例如 node_modules/，任何一層都算）、路徑（例如 /Top/level/）、副檔名（例如 *.ext），或直接寫檔案名稱。被排除的資料夾，在 Google Drive 上也不會掃描。",
+  resetHelp: "清掉外掛記下的同步紀錄。下次同步會把每個檔案的內容重新比對一遍，不會刪任何檔案。",
+  viewOnly: "僅供檢視：Google Drive 上的變更會下載到這台裝置，但你在這台裝置上的修改只留在本地，不會上傳。",
+  sharedDriveUnsupported: "共用雲端硬碟裡的資料夾目前不支援。",
+  manageAccess: "管理這個 Google Drive 資料夾的共用權限",
   syncSettingsHelp: "開啟後，每台裝置上的 Obsidian 設定、主題和社群外掛會保持一致。這些設定會存在雲端資料夾裡，跟著筆記一起同步。第一次開啟時，這台裝置會先用雲端已有的設定。Parallel Sync 自己的設定、還有每台裝置的視窗佈局，不會同步。收到其他裝置的設定後，重啟 Obsidian 才會生效。",
   coreSettings: "核心設定與快捷鍵", coreSettingsHelp: "包括編輯器、檔案和連結、快捷鍵，還有核心外掛的各項設定。",
   appearance: "外觀", appearanceHelp: "包括你選的主題、裝過的主題，還有 CSS 片段。",
-  pluginList: "已啟用的外掛清單", pluginListHelp: "記下哪些社群外掛是開啟的，讓其他裝置照著開啟。",
-  installedPlugins: "已安裝外掛", installedPluginsHelp: "你裝過的社群外掛，連同它們各自的設定一起同步。",
-  separatePluginsHelp: "每行寫一個外掛的資料夾名稱（就是設定資料夾 plugins/ 裡看到的那個名字）。寫在這裡的外掛，每台裝置各管各的，裝不裝、開不開都不會互相影響。",
+  pluginList: "已啟用的外掛清單", pluginListHelp: "記錄哪些社群外掛已開啟，其他裝置會跟著開啟。",
+  installedPlugins: "已安裝外掛", installedPluginsHelp: "已安裝的社群外掛，連同它們各自的設定一起同步。",
+  separatePluginsHelp: "每行寫一個外掛的資料夾名稱（就是設定資料夾 plugins/ 裡看到的那個名字）。寫在這裡的外掛，每台裝置各管各的，是否安裝、是否開啟都不會互相影響。",
   separatePluginsPlaceholder: "每行一個，例如 obsidian-git",
-  reportTitle: "Parallel Sync：上次同步報告", finishedAt: "完成時間 {{time}}。",
-  filesChecked: "一共檢查了 {{count}} 個檔案", outcomeDownloaded: "已下載", outcomeUploaded: "已上傳",
-  outcomeDeletedHere: "已在本地刪除", outcomeMovedTrash: "已移到雲端垃圾桶",
+  reportTitle: "Parallel Sync：上次同步報告", finishedAt: "完成於 {{time}}。",
+  filesChecked: "共檢查了 {{count}} 個檔案", outcomeDownloaded: "已下載", outcomeUploaded: "已上傳",
+  outcomeDeletedHere: "已刪除本地檔案", outcomeMovedTrash: "已移到 Google Drive 垃圾桶",
   ribbonSync: "與 Google Drive 同步", commandSyncNow: "Parallel Sync：立即同步",
   commandProgress: "Parallel Sync：查看同步進度", commandReport: "Parallel Sync：查看上次同步報告",
-  interruptedNotice: "Parallel Sync：上次同步沒有跑完（Obsidian 被關掉或當機了）。這次啟動就沒自動同步。進度已經存好，點「立即同步」就能接著跑。",
-  preparingSignIn: "正在準備登入，稍等一下，再點一次「使用 Google 登入」。",
-  browserOpenFailed: "打不開瀏覽器。登入連結已經複製好了，貼到 Safari 或 Chrome 裡打開就行。",
-  finishSignIn: "在瀏覽器裡完成登入，之後會自動回到 Obsidian。",
+  interruptedNotice: "Parallel Sync：上次同步沒有跑完（Obsidian 被關掉或當機了），所以這次啟動時沒有自動同步。進度已經存好，點「立即同步」就能接著跑。",
+  preparingSignIn: "登入還在準備中，稍等片刻，再點一次「使用 Google 登入」。",
+  browserOpenFailed: "無法開啟瀏覽器。登入連結已經複製好了，貼到 Safari 或 Chrome 開啟即可。",
+  finishSignIn: "在瀏覽器裡完成登入，完成後會自動回到 Obsidian。",
   signedInNotice: "Parallel Sync：已登入 Google Drive。",
   signInFailed: "Parallel Sync 登入失敗：{{error}}",
-  googleReturned: "Google 返回錯誤：{{error}}", noSignInCode: "沒收到登入授權碼。",
-  signInExpired: "這個登入連結已經過期了，或者不是在這台裝置上發起的。再點一次「使用 Google 登入」重新來。",
+  googleReturned: "Google 回傳錯誤：{{error}}", noSignInCode: "沒有收到登入授權碼。",
+  signInExpired: "這個登入連結已經過期了，或不是從這台裝置開始登入的。再點一次「使用 Google 登入」重新來。",
   signInStateMismatch: "登入驗證沒對上。再點一次「使用 Google 登入」重新來。",
   notSignedIn: "尚未登入 Google Drive。",
-  noSyncProgress: "現在沒有同步在進行。", syncAlreadyRunning: "已經在同步了，不用重複點。",
-  setupFirst: "Parallel Sync：先去插件設定裡填好並登入，再來同步。",
-  syncFailed: "Parallel Sync 失敗：{{error}}", updateAvailableNotice: "{{prefix}}{{version}} 可以更新了。",
-  pairSetBoth: "保管庫資料夾和雲端資料夾都要填。", pairHidden: "隱藏資料夾不能同步。",
-  pairOverlap: "「{{name}}」和另一個配對的資料夾重疊了，換一個吧。", folderPair: "資料夾配對「{{name}}」：{{message}}",
-  wholeVaultSharedDrive: "整個保管庫同步的那個雲端資料夾在共用雲端硬碟裡，暫時不支援這種資料夾。",
-  settingsSkippedViewOnly: "設定同步跳過了：保管庫對應的雲端資料夾你只有檢視權限，寫不進去。",
-  settingsNotRunViewOnly: "沒執行：保管庫對應的雲端資料夾你只有檢視權限。",
-  settingsNotFinished: "沒跑完：{{error}}", driveFolderFallback: "雲端硬碟資料夾",
-  readOnlyKept: "僅供檢視的資料夾裡有 {{count}} 處修改，只保留在這台裝置上（會另存成「（本機編輯 …）」副本）：\n{{paths}}",
-  settingsArrived: "Parallel Sync：收到另一台裝置的設定或外掛了，重啟 Obsidian 後生效。",
-  skippedOverSize: "跳過了 {{count}} 個超過 {{size}} MB 的檔案：\n{{paths}}",
-  tokenExchangeFailed: "換取令牌失敗（{{status}}）：{{detail}}",
-  noRefreshToken: "Google 沒有給刷新令牌。去 myaccount.google.com/permissions 把這個應用移除，然後重新登入。",
-  clientRejected: "Google 不接受這組用戶端 ID 和密鑰。如果你換過 OAuth 用戶端，用新的重新登入一次。",
+  noSyncProgress: "目前沒有正在進行的同步。", syncAlreadyRunning: "同步正在進行中，不必重複點擊。",
+  setupFirst: "Parallel Sync：請先到外掛設定完成設定並登入，再來同步。",
+  syncFailed: "Parallel Sync 同步失敗：{{error}}", updateAvailableNotice: "{{prefix}}{{version}} 可以更新了。",
+  pairSetBoth: "保管庫資料夾與 Google Drive 資料夾都要填。", pairHidden: "隱藏資料夾無法同步。",
+  pairOverlap: "「{{name}}」與另一組同步資料夾重疊了，換一個吧。", folderPair: "同步資料夾「{{name}}」：{{message}}",
+  wholeVaultSharedDrive: "「整個保管庫」對應的 Google Drive 資料夾位於共用雲端硬碟，目前不支援。",
+  settingsSkippedViewOnly: "已跳過設定同步：你對保管庫對應的 Google Drive 資料夾只有檢視權限，無法寫入。",
+  settingsNotRunViewOnly: "未執行：你對保管庫對應的 Google Drive 資料夾只有檢視權限，無法寫入設定。",
+  settingsNotFinished: "未完成：{{error}}", driveFolderFallback: "Google Drive 資料夾",
+  readOnlyKept: "「僅供檢視」資料夾中有 {{count}} 處修改，已保留在這台裝置上（另存為「(local edit …)」副本）：\n{{paths}}",
+  settingsArrived: "Parallel Sync：已收到另一台裝置的設定或外掛，重啟 Obsidian 後生效。",
+  skippedOverSize: "已跳過 {{count}} 個超過 {{size}} MB 的檔案：\n{{paths}}",
+  tokenExchangeFailed: "用授權碼換取令牌失敗（{{status}}）：{{detail}}",
+  noRefreshToken: "Google 未回傳刷新令牌。去 myaccount.google.com/permissions 移除這個應用程式的存取權，然後重新登入。",
+  clientRejected: "Google 拒絕了這組用戶端 ID 和密鑰。如果你換過 OAuth 用戶端，請用新的用戶端重新登入。",
   tokenRefreshFailed: "刷新令牌失敗（{{status}}）：{{detail}}",
-  duplicateDriveName: "雲端有同名檔案，多出來的那份先忽略：{{path}}",
-  reasonWindowLayout: "視窗佈局每台裝置各管各的，不同步",
-  reasonOwnData: "Parallel Sync 自己的登入資料不同步，每台裝置各自登入",
-  reasonSeparate: "寫在「這些外掛不要同步」名單裡",
-  reasonCategoryOff: "「{{category}}」這一項在設定裡關掉了，所以不同步",
-  invalidPluginList: "本地的 community-plugins.json 格式有問題，讀不出來",
-  recoveryNeeded: "上次傳輸中斷了，要先恢復才能繼續同步",
-  recoveryDone: "中斷的傳輸已經恢復，副本留在 {{path}}",
-  recoveryAttention: "傳輸恢復出了點問題，需要你看一下；副本留在 {{path}}",
-  readOnlyUpload: "這個資料夾只能檢視，不能上傳",
+  duplicateDriveName: "Google Drive 上有同名檔案，已忽略多出的那一份：{{path}}",
+  reasonWindowLayout: "視窗佈局每台裝置各自保留，不同步",
+  reasonOwnData: "Parallel Sync 自己的登入資料不會同步，每台裝置需各自登入",
+  reasonSeparate: "已列在「這些外掛不要同步」清單中",
+  reasonCategoryOff: "「{{category}}」已在設定中關閉，因此不同步",
+  invalidPluginList: "本地的 community-plugins.json 格式不正確，無法讀取",
+  recoveryNeeded: "上次傳輸中斷，需先完成恢復才能繼續同步",
+  recoveryDone: "已恢復中斷的傳輸，副本保留在 {{path}}",
+  recoveryAttention: "傳輸恢復需要你確認，副本保留在 {{path}}",
+  readOnlyUpload: "此資料夾為僅供檢視，無法上傳",
   excludesDefault: "# 一行一條規則。隱藏檔案、隱藏資料夾和保管庫的設定資料夾，一律跳過。\n# 範例：  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n"
 });
 var currentLang = (() => { try { return (localStorage.getItem("language") || "").toLowerCase().startsWith("zh") ? "zh" : "en"; } catch (e) { return "en"; } })();
@@ -1381,6 +1381,64 @@ function tr(key, vars) {
   let text = (dict[currentLang] && dict[currentLang][key]) || dict.en[key] || key;
   if (vars) for (const [name, value] of Object.entries(vars)) text = text.split(`{{${name}}}`).join(String(value));
   return text;
+}
+var ERROR_ZH = {
+  "Destination is not a file": "目標位置不是檔案",
+  "Local file changed during sync; retry sync": "本地檔案在同步期間被修改了，請再同步一次",
+  "Local file is missing": "找不到本地檔案",
+  "Local file missing": "找不到本地檔案",
+  "Cannot stream local file": "無法讀取本地檔案",
+  "Local file changed during read": "本地檔案在讀取期間被修改了",
+  "Incomplete local file stream": "本地檔案讀取不完整",
+  "Android streaming requires Obsidian 1.12.3 or later": "Android 分段傳輸需要 Obsidian 1.12.3 或更新版本",
+  "Copy source missing": "找不到要複製的來源檔案",
+  "Incomplete native file copy": "檔案複製不完整",
+  "File missing during comparison": "比對期間檔案不見了",
+  "Oversized download chunk": "下載的分段資料過大",
+  "Incomplete backup": "備份不完整",
+  "Incomplete installed file": "安裝的檔案不完整",
+  "Invalid recovery journal": "傳輸恢復紀錄損壞",
+  "Invalid recovery path": "傳輸恢復路徑不正確",
+  "Recovery backup missing": "找不到傳輸恢復用的備份",
+  "Local file changed before recording sync; retry sync": "本地檔案在記錄同步狀態前被修改了，請再同步一次",
+  "Local file missing during comparison": "比對期間找不到本地檔案",
+  "Remote file changed during comparison; retry sync": "雲端檔案在比對期間被修改了，請再同步一次",
+  "Remote file changed before download; retry sync": "雲端檔案在下載前被修改了，請再同步一次",
+  "Remote file changed during download; retry sync": "雲端檔案在下載期間被修改了，請再同步一次",
+  "Invalid manifest": "更新資訊格式不正確",
+  "Downloaded update failed validation": "下載的更新未通過驗證，已取消更新",
+  "Uploaded size does not match local file": "上傳後的檔案大小與本地不一致",
+  "Upload made no progress": "上傳沒有進展，已中斷",
+  "Upload interrupted; retry sync": "上傳中斷，請再同步一次",
+  "Unsupported transfer chunk size": "不支援這個分段傳輸大小",
+  "Missing remote file size": "Google Drive 沒有提供檔案大小",
+  "Invalid upload size": "上傳大小不正確",
+  "Invalid upload chunk": "上傳的分段資料不正確",
+  "Invalid upload acknowledgement": "Google Drive 的上傳回應不正確",
+  "Invalid remote file size": "Google Drive 回報的檔案大小不正確",
+  "Invalid Drive upload session": "Google Drive 上傳工作階段不正確",
+  "Incomplete local upload stream": "本地檔案上傳不完整",
+  "Incomplete download range": "下載不完整",
+  "Drive did not return an upload session": "Google Drive 沒有建立上傳工作階段",
+  "Drive did not honor the requested byte range": "Google Drive 沒有按要求的範圍回傳資料",
+  "Drive did not finalize upload": "Google Drive 沒有完成上傳",
+  "Drive completed upload before all bytes were sent": "資料還沒傳完，Google Drive 就結束了上傳"
+};
+function errText(e) {
+  const msg = (e && e.message) || String(e);
+  if (currentLang !== "zh") return msg;
+  if (ERROR_ZH[msg]) return ERROR_ZH[msg];
+  let m = msg.match(/^Drive folder (.+) is in the trash\.$/);
+  if (m) return "Google Drive 資料夾已在垃圾桶裡：" + m[1];
+  m = msg.match(/^Drive item (.+) is not a folder\.$/);
+  if (m) return "Google Drive 項目不是資料夾：" + m[1];
+  m = msg.match(/^Unexpected upload status (\d+)$/);
+  if (m) return "上傳時收到意外的回應狀態：" + m[1];
+  m = msg.match(/^Drive API (\d+): ([\s\S]*)$/);
+  if (m) return "Google Drive API 錯誤（" + m[1] + "）：" + m[2];
+  m = msg.match(/^Incomplete staged file: wrote (\d+) bytes(?: in one native write)?, device reports (.+)$/);
+  if (m) return "暫存檔案不完整：已寫入 " + m[1] + " 位元組，裝置回報 " + (m[2] === "no file" ? "找不到檔案" : m[2]);
+  return msg;
 }
 function compareVersions(a, b) {
   var _a, _b, _c, _d;
@@ -2635,7 +2693,7 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
       try {
         await processPath(path);
       } catch (e) {
-        res.errors.push(`${path}: ${e.message}`);
+        res.errors.push(`${path}: ${errText(e)}`);
       }
     }));
   }
@@ -2820,7 +2878,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
       });
       new import_obsidian5.Notice(this.t("updated"), 0);
     } catch (e) {
-      new import_obsidian5.Notice(`${this.t("updateFailed")}: ${e.message}`, 15e3);
+      new import_obsidian5.Notice(`${this.t("updateFailed")}：${errText(e)}`, 15e3);
     }
   }
   get driveClient() {
@@ -2930,7 +2988,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
       this.setAccessToken(tokens.accessToken, tokens.expiresAt);
       new import_obsidian5.Notice(this.t("signedInNotice"));
     } catch (e) {
-      new import_obsidian5.Notice(this.t("signInFailed", { error: e.message }), 15e3);
+      new import_obsidian5.Notice(this.t("signInFailed", { error: errText(e) }), 15e3);
     } finally {
       this.pendingAuth = null;
       await this.saveAll();
@@ -3100,8 +3158,8 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
           }
         }
       } catch (e) {
-        total.errors.push(`${job.scope.remotePath || this.t("driveFolderFallback")}: ${e.message}`);
-        if (job.id === "main" && s.configSync.enabled && !total.settings) total.settingsNotRun = this.t("settingsNotFinished", { error: e.message });
+        total.errors.push(`${job.scope.remotePath || this.t("driveFolderFallback")}: ${errText(e)}`);
+        if (job.id === "main" && s.configSync.enabled && !total.settings) total.settingsNotRun = this.t("settingsNotFinished", { error: errText(e) });
       }
       await this.saveAll();
     }
@@ -3177,7 +3235,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     } catch (e) {
       this.setStatus(this.t("error"));
       console.error("[parallel-sync]", e);
-      new import_obsidian5.Notice(this.t("syncFailed", { error: e.message }), 15e3);
+      new import_obsidian5.Notice(this.t("syncFailed", { error: errText(e) }), 15e3);
     } finally {
       (_c = this.progressNotice) == null ? void 0 : _c.hide();
       this.progressNotice = null;

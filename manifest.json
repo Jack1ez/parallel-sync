@@ -1,9 +1,9 @@
 {
   "id": "parallel-sync",
   "name": "Parallel Sync",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "minAppVersion": "1.12.3",
-  "description": "Two-way Google Drive sync for Obsidian vaults.\nObsidian Vault 與 Google Drive 雙向同步。",
+  "description": "Two-way Google Drive sync for Obsidian vaults.\nObsidian 保管庫與 Google Drive 雙向同步。",
   "author": "Jackie",
   "authorUrl": "https://github.com/Jack1ez",
   "isDesktopOnly": false
