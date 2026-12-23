@@ -93,7 +93,8 @@ var import_obsidian = require("obsidian");
 var AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 var TOKEN_URL = "https://oauth2.googleapis.com/token";
 var SCOPE = "https://www.googleapis.com/auth/drive";
-var DEFAULT_REDIRECT = "https://jack1ez.github.io/parallel-sync/callback.html";
+var DEFAULT_REDIRECT = "https://sync.myjackie.com/callback.html";
+var OLD_REDIRECTS = ["https://jack1ez.github.io/parallel-sync/callback.html", "https://dg0988.github.io/ObsidianGSync/callback.html", "https://sync.fazhen.work/callback.html", "https://myjackie.com/parallel-sync/callback.html"];
 var LEGACY_REDIRECT = "https://dg0988.github.io/ObsidianGSync/callback.html";
 var PROTOCOL_ACTION = "parallel-sync-auth";
 var PENDING_TTL_MS = 15 * 60 * 1e3;
@@ -1335,10 +1336,10 @@ Object.assign(dict.zh, {
   readOnlyKept: "僅供檢視資料夾中的 {{count}} 項變更保留在此裝置（編輯會另存為「（本機編輯 \u2026）」副本）：\n{{paths}}",
   settingsArrived: "Parallel Sync：設定或外掛已從另一台裝置抵達。請重新啟動 Obsidian 以套用。",
   skippedOverSize: "已略過 {{count}} 個超過 {{size}} MB 的檔案：\n{{paths}}",
-  tokenExchangeFailed: "權杖交換失敗（{{status}}）：{{detail}}",
-  noRefreshToken: "Google 未回傳更新權杖。請在 myaccount.google.com/permissions 移除此應用程式，然後重新登入。",
+  tokenExchangeFailed: "令牌交換失敗（{{status}}）：{{detail}}",
+  noRefreshToken: "Google 未回傳刷新令牌。請在 myaccount.google.com/permissions 移除此應用程式，然後重新登入。",
   clientRejected: "Google 拒絕了用戶端 ID/密鑰。如果更換了 OAuth 用戶端，請用新的重新登入。",
-  tokenRefreshFailed: "權杖更新失敗（{{status}}）：{{detail}}",
+  tokenRefreshFailed: "令牌更新失敗（{{status}}）：{{detail}}",
   duplicateDriveName: "雲端硬碟中有重複名稱，已忽略多餘副本：{{path}}",
   reasonWindowLayout: "視窗版面保留在每台裝置上",
   reasonOwnData: "Parallel Sync 自身的登入資料保留在每台裝置上",
@@ -2721,7 +2722,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     const data = (_a = await this.loadData()) != null ? _a : {};
     this.settings = { ...DEFAULT_SETTINGS, ...(_b = data.settings) != null ? _b : {} };
-    if (this.settings.redirectUri === LEGACY_REDIRECT) this.settings.redirectUri = DEFAULT_REDIRECT;
+    if (OLD_REDIRECTS.includes(this.settings.redirectUri)) this.settings.redirectUri = DEFAULT_REDIRECT;
     this.settings.configSync = { ...DEFAULT_CONFIG_SYNC, ...(_d = (_c = data.settings) == null ? void 0 : _c.configSync) != null ? _d : {} };
     this.settings.pairs = ((_e = this.settings.pairs) != null ? _e : []).map((p) => ({ ...p }));
     this.pairStates = (_f = data.pairStates) != null ? _f : {};
