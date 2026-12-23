@@ -1244,6 +1244,11 @@ function translate(key, language) {
   return dict[language][key];
 }
 Object.assign(dict.en, {
+  syncMode: "Sync mode",
+  syncModeHelp: "Off = normal two-way sync. Local wins = upload only: Drive changes and deletions never overwrite or delete local files. Cloud wins = download only: local changes and deletions are never uploaded. Deletions still follow the Sync deletions switch. Applies to notes/files, not settings/plugins sync; view-only folders stay view-only.",
+  syncModeOff: "Off (two-way)",
+  syncModeLocal: "Local wins (upload only)",
+  syncModeCloud: "Cloud wins (download only)",
   moreFoldersHelp: 'Sync a vault folder with a different Drive folder, e.g. vault "Work" with a folder your team shares. The whole-vault folder above leaves these vault folders alone. For a folder shared with you or under Computers, paste its drive.google.com link. Shared Drives are not supported.',
   vaultFolder: "Vault folder: {{name}}", newFolderPair: "New folder pair",
   vaultFolderPlaceholder: "Vault folder, e.g. Work", driveFolderPlaceholder: "Drive folder",
@@ -1305,6 +1310,11 @@ Object.assign(dict.en, {
   excludesDefault: "# One rule per line. Hidden files/folders and the vault config folder are always skipped.\n# Examples:  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n"
 });
 Object.assign(dict.zh, {
+  syncMode: "同步模式",
+  syncModeHelp: "關閉＝正常雙向同步。本地為準＝只上傳：雲端的修改和刪除不會覆蓋或刪除本地檔案。雲端為準＝只下載：本地的修改和刪除不會上傳。刪除仍依「同步刪除」開關處理。只套用於筆記/檔案，不影響設定與外掛同步；僅供檢視的資料夾維持僅供檢視。",
+  syncModeOff: "關閉（雙向）",
+  syncModeLocal: "本地為準（只上傳）",
+  syncModeCloud: "雲端為準（只下載）",
   moreFoldersHelp: "將保管庫中的某個資料夾與另一個雲端硬碟資料夾同步，例如保管庫的「Work」與團隊共用的資料夾。上面的整個保管庫資料夾不會處理這些資料夾。對於他人與你共用或位於「電腦」下的資料夾，請貼上其 drive.google.com 連結。不支援共用雲端硬碟。",
   vaultFolder: "保管庫資料夾：{{name}}", newFolderPair: "新增資料夾配對",
   vaultFolderPlaceholder: "保管庫資料夾，例如 Work", driveFolderPlaceholder: "雲端硬碟資料夾",
@@ -1391,6 +1401,7 @@ var DEFAULT_SETTINGS = {
   autoSyncMinutes: 10,
   syncOnStartup: true,
   propagateDeletes: true,
+  syncMode: "off",
   excludes: "# One rule per line. Hidden files/folders and the vault config folder are always skipped.\n# 每行一條規則。隱藏檔案/資料夾和保管庫設定資料夾一律略過。\n# Examples / 範例:  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n",
   maxFileSizeMB: 25,
   transferChunkSizeMiB: DEFAULT_TRANSFER_CHUNK_MIB,
@@ -1565,6 +1576,13 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
         await this.plugin.saveAll();
       })
     );
+    new import_obsidian3.Setting(containerEl).setName(t("syncMode")).setDesc(t("syncModeHelp")).addDropdown((dropdown) => {
+      dropdown.addOption("off", t("syncModeOff")).addOption("local", t("syncModeLocal")).addOption("cloud", t("syncModeCloud"));
+      dropdown.setValue(["local", "cloud"].includes(s.syncMode) ? s.syncMode : "off").onChange(async (v) => {
+        s.syncMode = v;
+        await this.plugin.saveAll();
+      });
+    });
     new import_obsidian3.Setting(containerEl).setName(t("maxSize")).setDesc(t("maxSizeHelp")).addText(
       (t2) => t2.setValue(String(s.maxFileSizeMB)).onChange(async (v) => {
         s.maxFileSizeMB = Math.max(0, parseInt(v, 10) || 0);
@@ -2477,6 +2495,69 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
     const s = state[path];
     if (scope.readOnly) {
       await syncReadOnly(path, l, r, s);
+      return;
+    }
+    if (settings.syncMode === "local" || settings.syncMode === "cloud") {
+      // One-way protection mode. "local": upload only, Drive changes and
+      // deletions never overwrite or delete local files. "cloud": download
+      // only, local changes and deletions are never uploaded. Deletions
+      // still follow the propagateDeletes switch in both modes.
+      const localWins = settings.syncMode === "local";
+      if (l && r) {
+        if (s && (s.deletedLocally || s.deletedRemotely)) { const { deletedLocally, deletedRemotely, ...rest } = s; state[path] = rest; }
+        const lChanged = !s || localChangedSince(l, s);
+        const rChanged = !s || rev2(r) !== s.remoteRev || r.id !== s.remoteId;
+        if (!lChanged && !rChanged) return;
+        if (localWins && !lChanged) return; // Drive-only change: keep local, do not download
+        if (!localWins && !rChanged) return; // local-only change: keep Drive, do not upload
+        if (!s && validSha256(r.sha256Checksum) && String(l.stat.size) === r.size) {
+          const digest = await hashLocalFile(vault.adapter, path, (bytes) => { var _a2; return (_a2 = hooks.transfer) == null ? void 0 : _a2.call(hooks, { phase: "hash", path, bytes, total: l.stat.size }); });
+          if (digest === r.sha256Checksum.toLowerCase()) { await record(path, r); return; }
+        }
+        if (localWins) {
+          const updated = await uploadLocal(path, r.id);
+          await record(path, updated);
+          res.uploaded++;
+        } else {
+          await downloadLocal(path, r);
+          await record(path, r);
+          res.downloaded++;
+        }
+      } else if (l && !r) {
+        if (localWins) {
+          // Local file missing on Drive (new, or deleted there): upload it.
+          const created = await uploadLocal(path);
+          await record(path, created);
+          res.uploaded++;
+        } else if (s && !s.deletedLocally && !localChangedSince(l, s)) {
+          // Cloud wins and Drive deleted it: follow the deletions switch.
+          if (settings.propagateDeletes) {
+            await app.fileManager.trashFile(l);
+            delete state[path];
+            res.deletedLocal++;
+          } else {
+            state[path] = { ...s, deletedRemotely: true };
+          }
+        }
+        // Local-only file in cloud mode: left alone, never uploaded.
+      } else if (!l && r) {
+        if (!localWins) {
+          // Drive file missing locally (new, or deleted here): download it.
+          await downloadLocal(path, r);
+          await record(path, r);
+          res.downloaded++;
+        } else if (s && !s.deletedRemotely && rev2(r) === s.remoteRev) {
+          // Local wins and it was deleted here: follow the deletions switch.
+          if (settings.propagateDeletes) {
+            await drive.trash(r.id);
+            delete state[path];
+            res.deletedRemote++;
+          } else {
+            state[path] = { ...s, remoteId: r.id, remoteRev: rev2(r), deletedLocally: true };
+          }
+        }
+        // Drive-only file in local mode: left alone, never downloaded.
+      } else delete state[path];
       return;
     }
     if (l && r) {
