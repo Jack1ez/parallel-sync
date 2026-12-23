@@ -1145,6 +1145,7 @@ async function runConfigSync(app, drive, cfg, mainRootId, state, opts, hooks = {
         continue;
       }
       if (hasLocal && r) {
+        if (s && (s.deletedLocally || s.deletedRemotely)) { const { deletedLocally, deletedRemotely, ...rest } = s; state[rel] = rest; }
         const lChanged = !s || await changedLocally(rel, s);
         const rChanged = !s || rev(r) !== s.remoteRev || r.id !== s.remoteId;
         if (!s) {
@@ -1166,23 +1167,35 @@ async function runConfigSync(app, drive, cfg, mainRootId, state, opts, hooks = {
           note(rel, "downloaded");
         }
       } else if (hasLocal) {
-        if (s && opts.propagateDeletes && !await changedLocally(rel, s)) {
-          await adapter.remove(full(rel));
-          delete state[rel];
-          res.deleted++;
-          res.needsRestart = true;
-          note(rel, "deleted here", "removed on another device");
+        if (s && !s.deletedLocally && !await changedLocally(rel, s)) {
+          if (opts.propagateDeletes) {
+            await adapter.remove(full(rel));
+            delete state[rel];
+            res.deleted++;
+            res.needsRestart = true;
+            note(rel, "deleted here", "removed on another device");
+          } else {
+            // Delete propagation off: keep the local copy, remember the
+            // remote deletion so it is not re-uploaded on every sync.
+            state[rel] = { ...s, deletedRemotely: true };
+          }
         } else {
           await record(rel, await upload(rel, await adapter.readBinary(full(rel))));
           res.uploaded++;
           note(rel, "uploaded");
         }
       } else if (r) {
-        if (s && opts.propagateDeletes && rev(r) === s.remoteRev) {
-          await drive.trash(r.id);
-          delete state[rel];
-          res.deleted++;
-          note(rel, "moved to Drive trash", "removed on this device");
+        if (s && !s.deletedRemotely && rev(r) === s.remoteRev) {
+          if (opts.propagateDeletes) {
+            await drive.trash(r.id);
+            delete state[rel];
+            res.deleted++;
+            note(rel, "moved to Drive trash", "removed on this device");
+          } else {
+            // Delete propagation off: keep the Drive copy, remember the
+            // local deletion so it is not downloaded back on every sync.
+            state[rel] = { ...s, remoteId: r.id, remoteRev: rev(r), deletedLocally: true };
+          }
         } else {
           await write(rel, await download(rel, r.id));
           await record(rel, r);
@@ -1219,8 +1232,8 @@ function appendTeamsLink(el, offer) {
 
 // src/i18n.ts
 var dict = {
-  en: { syncNow: "Sync now", progress: "Show sync progress", report: "Show last sync report", idle: "Parallel Sync: idle", syncing: "Parallel Sync: syncing\u2026", error: "Parallel Sync: error", account: "Google account", sync: "Sync", support: "Support", language: "Language", auto: "Auto", chinese: "\u4E2D\u6587", english: "English", updateCheck: "Check for updates", autoUpdate: "Check for updates automatically", latest: "You are using the latest version.", unavailable: "Update source not yet published or network unavailable.", update: "Update", version: "Current version", oauthId: "OAuth client ID", oauthHelp: "From Google Cloud Console: Credentials, OAuth client ID (type: Web application).", oauthSecret: "OAuth client secret", status: "Status", signedIn: "Signed in.", signedOut: "Not signed in.", signinAgain: "Sign in again", signin: "Sign in with Google", credentialsFirst: "Enter the client ID and secret first.", tokenCopy: "Copy refresh token", tokenCopied: "Refresh token copied. Keep it private.", signout: "Sign out", manualToken: "Refresh token (manual)", tokenHelp: "Optional. Paste a token from another device instead of signing in here.", redirect: "Sign-in redirect page", redirectHelp: "Must exactly match an authorized redirect URI on your OAuth client. Leave the default unless you host your own copy of callback.html.", syncHelp: "Also available from the ribbon icon and the command palette.", driveFolder: "Google Drive folder", folderHelp: "Whole vault. Path under \u201CMy Drive\u201D, e.g. Obsidian/Notes (created if missing), or a folder link / id:<folderId> for a folder shared with you.", moreFolders: "More folders", addFolder: "Add a folder", removePair: "Stop syncing this folder (no files are deleted)", autoInterval: "Auto-sync every (minutes)", autoIntervalHelp: "0 turns auto-sync off.", startup: "Sync when Obsidian starts", deletes: "Sync deletions", deleteHelp: "Deleting a note on one side moves it to the trash on the other (Drive trash / Obsidian trash). Off = deleted files come back on next sync.", maxSize: "Max file size (MB)", chunkSize: "Transfer chunk size (MiB)", exclude: "Exclude", resetState: "Reset sync state", reset: "Reset", resetDone: "Sync state reset.", pluginsHeading: "Plugins and preferences", syncSettings: "Sync settings and plugins", separatePlugins: "Keep these plugins separate", supportTitle: "Parallel Sync", noReport: "No sync has run since Obsidian started.", finished: "Finished", noIssues: "Nothing was skipped and nothing failed.", lastReport: "last sync report", updated: "Parallel Sync updated. Restart Obsidian or disable and re-enable the plugin to apply.", updateFailed: "Parallel Sync update failed", updateAvailable: "Parallel Sync update v", never: "Never synced", progressSettingsStart: "Checking settings and plugins\u2026", progressSettingsCount: "Settings and plugins: {{done}}/{{total}} files checked", progressFilesCount: "{{done}}/{{total}} files checked", progressScan: "Scanning Drive\u2026 {{folders}} folders, {{items}} items", progressPreparing: "Preparing sync\u2026", downloading: "\u2193 Downloading", uploading: "\u2191 Uploading", comparing: "Comparing", saving: "Saving", hashing: "Hashing", settingsFinished: "Settings and plugins finished.", checked: "checked", skipped: "skipped", failed: "failed", reportSettingsFailed: "Settings and plugins: failed", reportSettingsSkipped: "Settings and plugins: skipped", reportSettingsSynced: "Settings and plugins: synced", reportSettingsNotSynced: "Settings and plugins: not synced by your settings", reportSettings: "Settings and plugins", upToDate: "Up to date.", notesFailed: "Notes: failed", notesSkipped: "Notes: skipped (over the file size limit)", showDetails: "Show details", statusUpToDate: "up to date", statusConflicts: "\u26A0 {{count}} conflict(s)", noticeConflicts: 'Both sides changed; Drive\u2019s version saved as a "(conflict \u2026)" copy:\\n{{paths}}', noticeFailures: "{{count}} file(s) failed to sync. First: {{error}}", androidFallback: "Switching to whole-file writes on this device.", androidLimit: "the most this device can sync because its storage reports wrong sizes for appended files (see issue #5)" },
-  zh: { syncNow: "\u7ACB\u5373\u540C\u6B65", progress: "\u67E5\u770B\u540C\u6B65\u9032\u5EA6", report: "\u67E5\u770B\u4E0A\u6B21\u540C\u6B65\u5831\u544A", idle: "Parallel Sync\uFF1A\u9592\u7F6E", syncing: "Parallel Sync\uFF1A\u540C\u6B65\u4E2D\u2026", error: "Parallel Sync\uFF1A\u932F\u8AA4", account: "Google \u5E33\u6236", sync: "\u540C\u6B65", support: "\u652F\u6301", language: "\u8A9E\u8A00 / Language", auto: "\u81EA\u52D5", chinese: "\u4E2D\u6587", english: "English", updateCheck: "\u6AA2\u67E5\u66F4\u65B0", autoUpdate: "\u81EA\u52D5\u6AA2\u67E5\u66F4\u65B0", latest: "\u76EE\u524D\u5DF2\u662F\u6700\u65B0\u7248\u672C\u3002", unavailable: "\u66AB\u672A\u767C\u5E03\u66F4\u65B0\u6E90\u6216\u7DB2\u7D61\u4E0D\u53EF\u7528\u3002", update: "\u66F4\u65B0", version: "\u7576\u524D\u7248\u672C", oauthId: "OAuth \u7528\u6236\u7AEF ID", oauthHelp: "\u5728 Google Cloud Console \u7684\u6191\u8B49\u4E2D\u5EFA\u7ACB OAuth \u7528\u6236\u7AEF ID\uFF08\u985E\u578B\uFF1AWeb \u61C9\u7528\u7A0B\u5F0F\uFF09\u3002", oauthSecret: "OAuth \u7528\u6236\u7AEF\u5BC6\u9470", status: "\u72C0\u614B", signedIn: "\u5DF2\u767B\u5165\u3002", signedOut: "\u5C1A\u672A\u767B\u5165\u3002", signinAgain: "\u91CD\u65B0\u767B\u5165", signin: "\u4F7F\u7528 Google \u767B\u5165", credentialsFirst: "\u8ACB\u5148\u8F38\u5165\u7528\u6236\u7AEF ID \u548C\u5BC6\u9470\u3002", tokenCopy: "\u8907\u88FD\u66F4\u65B0\u6B0A\u6756", tokenCopied: "\u5DF2\u8907\u88FD\u66F4\u65B0\u6B0A\u6756\u3002\u8ACB\u59A5\u5584\u4FDD\u5BC6\u3002", signout: "\u767B\u51FA", manualToken: "\u66F4\u65B0\u6B0A\u6756\uFF08\u624B\u52D5\uFF09", tokenHelp: "\u53EF\u9078\u3002\u8CBC\u4E0A\u53E6\u4E00\u53F0\u88DD\u7F6E\u7684\u6B0A\u6756\uFF0C\u800C\u975E\u5728\u6B64\u767B\u5165\u3002", redirect: "\u767B\u5165\u91CD\u65B0\u5C0E\u5411\u9801\u9762", redirectHelp: "\u5FC5\u9808\u8207 OAuth \u7528\u6236\u7AEF\u4E2D\u5DF2\u6388\u6B0A\u7684\u91CD\u65B0\u5C0E\u5411 URI \u5B8C\u5168\u4E00\u81F4\u3002\u9664\u975E\u81EA\u884C\u8A17\u7BA1 callback.html\uFF0C\u5426\u5247\u8ACB\u4FDD\u7559\u9810\u8A2D\u503C\u3002", syncHelp: "\u4EA6\u53EF\u4F7F\u7528\u529F\u80FD\u5340\u5716\u793A\u6216\u547D\u4EE4\u9762\u677F\u3002", driveFolder: "Google Drive \u8CC7\u6599\u593E", folderHelp: "\u6574\u500B\u4FDD\u7BA1\u5EAB\u3002\u5728\u300C\u6211\u7684\u96F2\u7AEF\u786C\u789F\u300D\u4E0B\u7684\u8DEF\u5F91\uFF0C\u4F8B\u5982 Obsidian/Notes\uFF08\u4E0D\u5B58\u5728\u6642\u6703\u5EFA\u7ACB\uFF09\uFF0C\u6216\u8207\u4F60\u5171\u7528\u7684\u8CC7\u6599\u593E\u9023\u7D50 / id:<folderId>\u3002", moreFolders: "\u66F4\u591A\u8CC7\u6599\u593E", addFolder: "\u65B0\u589E\u8CC7\u6599\u593E", removePair: "\u505C\u6B62\u540C\u6B65\u6B64\u8CC7\u6599\u593E\uFF08\u4E0D\u6703\u522A\u9664\u6A94\u6848\uFF09", autoInterval: "\u6BCF\u9694\uFF08\u5206\u9418\uFF09\u81EA\u52D5\u540C\u6B65", autoIntervalHelp: "0 \u4EE3\u8868\u95DC\u9589\u81EA\u52D5\u540C\u6B65\u3002", startup: "Obsidian \u555F\u52D5\u6642\u540C\u6B65", deletes: "\u540C\u6B65\u522A\u9664", deleteHelp: "\u4E00\u5074\u522A\u9664\u7B46\u8A18\u6642\uFF0C\u53E6\u4E00\u5074\u6703\u79FB\u81F3\u5783\u573E\u6876\uFF08Drive \u5783\u573E\u6876 / Obsidian \u5783\u573E\u6876\uFF09\u3002\u95DC\u9589\u5F8C\uFF0C\u5DF2\u522A\u9664\u6A94\u6848\u6703\u5728\u4E0B\u6B21\u540C\u6B65\u6642\u9084\u539F\u3002", maxSize: "\u6700\u5927\u6A94\u6848\u5927\u5C0F\uFF08MB\uFF09", chunkSize: "\u50B3\u8F38\u5340\u584A\u5927\u5C0F\uFF08MiB\uFF09", exclude: "\u6392\u9664\u898F\u5247", resetState: "\u91CD\u8A2D\u540C\u6B65\u72C0\u614B", reset: "\u91CD\u8A2D", resetDone: "\u5DF2\u91CD\u8A2D\u540C\u6B65\u72C0\u614B\u3002", pluginsHeading: "\u5916\u639B\u8207\u504F\u597D\u8A2D\u5B9A", syncSettings: "\u540C\u6B65\u8A2D\u5B9A\u8207\u5916\u639B", separatePlugins: "\u8B93\u4EE5\u4E0B\u5916\u639B\u4FDD\u6301\u7368\u7ACB", supportTitle: "Parallel Sync", noReport: "Obsidian \u555F\u52D5\u5F8C\u5C1A\u672A\u57F7\u884C\u540C\u6B65\u3002", finished: "\u5B8C\u6210\u6642\u9593", noIssues: "\u6C92\u6709\u7565\u904E\u6216\u5931\u6557\u9805\u76EE\u3002", lastReport: "\u4E0A\u6B21\u540C\u6B65\u5831\u544A", updated: "Parallel Sync \u5DF2\u66F4\u65B0\u3002\u8ACB\u91CD\u65B0\u555F\u52D5 Obsidian\uFF0C\u6216\u505C\u7528\u5F8C\u91CD\u65B0\u555F\u7528\u5916\u639B\u4EE5\u5957\u7528\u3002", updateFailed: "Parallel Sync \u66F4\u65B0\u5931\u6557", updateAvailable: "Parallel Sync \u6709\u65B0\u7248\u672C v", never: "\u5F9E\u672A\u540C\u6B65", progressSettingsStart: "\u6B63\u5728\u6AA2\u67E5\u8A2D\u5B9A\u8207\u5916\u639B\u2026", progressSettingsCount: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressFilesCount: "\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressScan: "\u6B63\u5728\u6383\u63CF\u96F2\u7AEF\u786C\u789F\u2026 {{folders}} \u500B\u8CC7\u6599\u593E\uFF0C{{items}} \u500B\u9805\u76EE", progressPreparing: "\u6B63\u5728\u6E96\u5099\u540C\u6B65\u2026", downloading: "\u2193 \u6B63\u5728\u4E0B\u8F09", uploading: "\u2191 \u6B63\u5728\u4E0A\u50B3", comparing: "\u6B63\u5728\u6BD4\u8F03", saving: "\u6B63\u5728\u5132\u5B58", hashing: "\u6B63\u5728\u8A08\u7B97\u96DC\u6E4A", settingsFinished: "\u8A2D\u5B9A\u8207\u5916\u639B\u5DF2\u5B8C\u6210\u3002", checked: "\u5DF2\u6AA2\u67E5", skipped: "\u5DF2\u7565\u904E", failed: "\u5931\u6557", reportSettingsFailed: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5931\u6557", reportSettingsSkipped: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u7565\u904E", reportSettingsSynced: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u540C\u6B65", reportSettingsNotSynced: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u4F9D\u4F60\u7684\u8A2D\u5B9A\u672A\u540C\u6B65", reportSettings: "\u8A2D\u5B9A\u8207\u5916\u639B", upToDate: "\u5DF2\u662F\u6700\u65B0\u3002", notesFailed: "\u7B46\u8A18\uFF1A\u5931\u6557", notesSkipped: "\u7B46\u8A18\uFF1A\u5DF2\u7565\u904E\uFF08\u8D85\u904E\u6A94\u6848\u5927\u5C0F\u9650\u5236\uFF09", showDetails: "\u986F\u793A\u8A73\u60C5", statusUpToDate: "\u5DF2\u662F\u6700\u65B0", statusConflicts: "\u26A0 {{count}} \u500B\u885D\u7A81", noticeConflicts: "\u5169\u5074\u7686\u6709\u8B8A\u66F4\uFF1B\u96F2\u7AEF\u786C\u789F\u7248\u672C\u5DF2\u53E6\u5B58\u70BA\u300C\uFF08\u885D\u7A81 \u2026\uFF09\u300D\u526F\u672C\uFF1A\n{{paths}}", noticeFailures: "{{count}} \u500B\u6A94\u6848\u540C\u6B65\u5931\u6557\u3002\u9996\u9805\uFF1A{{error}}", androidFallback: "\u6B63\u5728\u6B64\u88DD\u7F6E\u5207\u63DB\u70BA\u6574\u6A94\u5BEB\u5165\u3002", androidLimit: "\u6B64\u88DD\u7F6E\u6700\u591A\u53EA\u80FD\u540C\u6B65\u9019\u4E9B\u5167\u5BB9\uFF0C\u56E0\u5176\u5132\u5B58\u7A7A\u9593\u56DE\u5831\u8FFD\u52A0\u6A94\u6848\u5927\u5C0F\u932F\u8AA4\uFF08\u53C3\u898B issue #5\uFF09" }
+  en: { syncNow: "Sync now", progress: "Show sync progress", report: "Show last sync report", idle: "Parallel Sync: idle", syncing: "Parallel Sync: syncing\u2026", error: "Parallel Sync: error", account: "Google account", sync: "Sync", support: "Support", language: "Language", auto: "Auto", chinese: "\u4E2D\u6587", english: "English", updateCheck: "Check for updates", autoUpdate: "Check for updates automatically", latest: "You are using the latest version.", unavailable: "Update source not yet published or network unavailable.", update: "Update", version: "Current version", oauthId: "OAuth client ID", oauthHelp: "From Google Cloud Console: Credentials, OAuth client ID (type: Web application).", oauthSecret: "OAuth client secret", status: "Status", signedIn: "Signed in.", signedOut: "Not signed in.", signinAgain: "Sign in again", signin: "Sign in with Google", credentialsFirst: "Enter the client ID and secret first.", tokenCopy: "Copy refresh token", tokenCopied: "Refresh token copied. Keep it private.", signout: "Sign out", manualToken: "Refresh token (manual)", tokenHelp: "Optional. Paste a token from another device instead of signing in here.", redirect: "Sign-in redirect page", redirectHelp: "Must exactly match an authorized redirect URI on your OAuth client. Leave the default unless you host your own copy of callback.html.", syncHelp: "Also available from the ribbon icon and the command palette.", driveFolder: "Google Drive folder", folderHelp: "Whole vault. Path under \u201CMy Drive\u201D, e.g. Obsidian/Notes (created if missing), or a folder link / id:<folderId> for a folder shared with you.", moreFolders: "More folders", addFolder: "Add a folder", removePair: "Stop syncing this folder (no files are deleted)", autoInterval: "Auto-sync every (minutes)", autoIntervalHelp: "0 turns auto-sync off.", startup: "Sync when Obsidian starts", deletes: "Sync deletions", deleteHelp: "Deleting a note on one side moves it to the trash on the other (Drive trash / Obsidian trash). Off = deletions stay on that side only: the other copy is kept and is not restored here. Turning it back on syncs those deletions on the next sync.", maxSize: "Max file size (MB)", chunkSize: "Transfer chunk size (MiB)", exclude: "Exclude", resetState: "Reset sync state", reset: "Reset", resetDone: "Sync state reset.", pluginsHeading: "Plugins and preferences", syncSettings: "Sync settings and plugins", separatePlugins: "Keep these plugins separate", supportTitle: "Parallel Sync", noReport: "No sync has run since Obsidian started.", finished: "Finished", noIssues: "Nothing was skipped and nothing failed.", lastReport: "last sync report", updated: "Parallel Sync updated. Restart Obsidian or disable and re-enable the plugin to apply.", updateFailed: "Parallel Sync update failed", updateAvailable: "Parallel Sync update v", never: "Never synced", progressSettingsStart: "Checking settings and plugins\u2026", progressSettingsCount: "Settings and plugins: {{done}}/{{total}} files checked", progressFilesCount: "{{done}}/{{total}} files checked", progressScan: "Scanning Drive\u2026 {{folders}} folders, {{items}} items", progressPreparing: "Preparing sync\u2026", downloading: "\u2193 Downloading", uploading: "\u2191 Uploading", comparing: "Comparing", saving: "Saving", hashing: "Hashing", settingsFinished: "Settings and plugins finished.", checked: "checked", skipped: "skipped", failed: "failed", reportSettingsFailed: "Settings and plugins: failed", reportSettingsSkipped: "Settings and plugins: skipped", reportSettingsSynced: "Settings and plugins: synced", reportSettingsNotSynced: "Settings and plugins: not synced by your settings", reportSettings: "Settings and plugins", upToDate: "Up to date.", notesFailed: "Notes: failed", notesSkipped: "Notes: skipped (over the file size limit)", showDetails: "Show details", statusUpToDate: "up to date", statusConflicts: "\u26A0 {{count}} conflict(s)", noticeConflicts: 'Both sides changed; Drive\u2019s version saved as a "(conflict \u2026)" copy:\\n{{paths}}', noticeFailures: "{{count}} file(s) failed to sync. First: {{error}}", androidFallback: "Switching to whole-file writes on this device.", androidLimit: "the most this device can sync because its storage reports wrong sizes for appended files (see issue #5)" },
+  zh: { syncNow: "\u7ACB\u5373\u540C\u6B65", progress: "\u67E5\u770B\u540C\u6B65\u9032\u5EA6", report: "\u67E5\u770B\u4E0A\u6B21\u540C\u6B65\u5831\u544A", idle: "Parallel Sync\uFF1A\u9592\u7F6E", syncing: "Parallel Sync\uFF1A\u540C\u6B65\u4E2D\u2026", error: "Parallel Sync\uFF1A\u932F\u8AA4", account: "Google \u5E33\u6236", sync: "\u540C\u6B65", support: "\u652F\u6301", language: "\u8A9E\u8A00 / Language", auto: "\u81EA\u52D5", chinese: "\u4E2D\u6587", english: "English", updateCheck: "\u6AA2\u67E5\u66F4\u65B0", autoUpdate: "\u81EA\u52D5\u6AA2\u67E5\u66F4\u65B0", latest: "\u76EE\u524D\u5DF2\u662F\u6700\u65B0\u7248\u672C\u3002", unavailable: "\u66AB\u672A\u767C\u5E03\u66F4\u65B0\u6E90\u6216\u7DB2\u7D61\u4E0D\u53EF\u7528\u3002", update: "\u66F4\u65B0", version: "\u7576\u524D\u7248\u672C", oauthId: "OAuth \u7528\u6236\u7AEF ID", oauthHelp: "\u5728 Google Cloud Console \u7684\u6191\u8B49\u4E2D\u5EFA\u7ACB OAuth \u7528\u6236\u7AEF ID\uFF08\u985E\u578B\uFF1AWeb \u61C9\u7528\u7A0B\u5F0F\uFF09\u3002", oauthSecret: "OAuth \u7528\u6236\u7AEF\u5BC6\u9470", status: "\u72C0\u614B", signedIn: "\u5DF2\u767B\u5165\u3002", signedOut: "\u5C1A\u672A\u767B\u5165\u3002", signinAgain: "\u91CD\u65B0\u767B\u5165", signin: "\u4F7F\u7528 Google \u767B\u5165", credentialsFirst: "\u8ACB\u5148\u8F38\u5165\u7528\u6236\u7AEF ID \u548C\u5BC6\u9470\u3002", tokenCopy: "\u8907\u88FD\u66F4\u65B0\u6B0A\u6756", tokenCopied: "\u5DF2\u8907\u88FD\u66F4\u65B0\u6B0A\u6756\u3002\u8ACB\u59A5\u5584\u4FDD\u5BC6\u3002", signout: "\u767B\u51FA", manualToken: "\u66F4\u65B0\u6B0A\u6756\uFF08\u624B\u52D5\uFF09", tokenHelp: "\u53EF\u9078\u3002\u8CBC\u4E0A\u53E6\u4E00\u53F0\u88DD\u7F6E\u7684\u6B0A\u6756\uFF0C\u800C\u975E\u5728\u6B64\u767B\u5165\u3002", redirect: "\u767B\u5165\u91CD\u65B0\u5C0E\u5411\u9801\u9762", redirectHelp: "\u5FC5\u9808\u8207 OAuth \u7528\u6236\u7AEF\u4E2D\u5DF2\u6388\u6B0A\u7684\u91CD\u65B0\u5C0E\u5411 URI \u5B8C\u5168\u4E00\u81F4\u3002\u9664\u975E\u81EA\u884C\u8A17\u7BA1 callback.html\uFF0C\u5426\u5247\u8ACB\u4FDD\u7559\u9810\u8A2D\u503C\u3002", syncHelp: "\u4EA6\u53EF\u4F7F\u7528\u529F\u80FD\u5340\u5716\u793A\u6216\u547D\u4EE4\u9762\u677F\u3002", driveFolder: "Google Drive \u8CC7\u6599\u593E", folderHelp: "\u6574\u500B\u4FDD\u7BA1\u5EAB\u3002\u5728\u300C\u6211\u7684\u96F2\u7AEF\u786C\u789F\u300D\u4E0B\u7684\u8DEF\u5F91\uFF0C\u4F8B\u5982 Obsidian/Notes\uFF08\u4E0D\u5B58\u5728\u6642\u6703\u5EFA\u7ACB\uFF09\uFF0C\u6216\u8207\u4F60\u5171\u7528\u7684\u8CC7\u6599\u593E\u9023\u7D50 / id:<folderId>\u3002", moreFolders: "\u66F4\u591A\u8CC7\u6599\u593E", addFolder: "\u65B0\u589E\u8CC7\u6599\u593E", removePair: "\u505C\u6B62\u540C\u6B65\u6B64\u8CC7\u6599\u593E\uFF08\u4E0D\u6703\u522A\u9664\u6A94\u6848\uFF09", autoInterval: "\u6BCF\u9694\uFF08\u5206\u9418\uFF09\u81EA\u52D5\u540C\u6B65", autoIntervalHelp: "0 \u4EE3\u8868\u95DC\u9589\u81EA\u52D5\u540C\u6B65\u3002", startup: "Obsidian \u555F\u52D5\u6642\u540C\u6B65", deletes: "\u540C\u6B65\u522A\u9664", deleteHelp: "\u4E00\u5074\u522A\u9664\u7B46\u8A18\u6642\uFF0C\u53E6\u4E00\u5074\u6703\u79FB\u81F3\u5783\u573E\u6876\uFF08Drive \u5783\u573E\u6876 / Obsidian \u5783\u573E\u6876\uFF09\u3002關閉後，刪除只留在該側：另一側的副本會保留，也不會還原回來。重新開啟後，這些刪除會在下次同步時同步過去。", maxSize: "\u6700\u5927\u6A94\u6848\u5927\u5C0F\uFF08MB\uFF09", chunkSize: "\u50B3\u8F38\u5340\u584A\u5927\u5C0F\uFF08MiB\uFF09", exclude: "\u6392\u9664\u898F\u5247", resetState: "\u91CD\u8A2D\u540C\u6B65\u72C0\u614B", reset: "\u91CD\u8A2D", resetDone: "\u5DF2\u91CD\u8A2D\u540C\u6B65\u72C0\u614B\u3002", pluginsHeading: "\u5916\u639B\u8207\u504F\u597D\u8A2D\u5B9A", syncSettings: "\u540C\u6B65\u8A2D\u5B9A\u8207\u5916\u639B", separatePlugins: "\u8B93\u4EE5\u4E0B\u5916\u639B\u4FDD\u6301\u7368\u7ACB", supportTitle: "Parallel Sync", noReport: "Obsidian \u555F\u52D5\u5F8C\u5C1A\u672A\u57F7\u884C\u540C\u6B65\u3002", finished: "\u5B8C\u6210\u6642\u9593", noIssues: "\u6C92\u6709\u7565\u904E\u6216\u5931\u6557\u9805\u76EE\u3002", lastReport: "\u4E0A\u6B21\u540C\u6B65\u5831\u544A", updated: "Parallel Sync \u5DF2\u66F4\u65B0\u3002\u8ACB\u91CD\u65B0\u555F\u52D5 Obsidian\uFF0C\u6216\u505C\u7528\u5F8C\u91CD\u65B0\u555F\u7528\u5916\u639B\u4EE5\u5957\u7528\u3002", updateFailed: "Parallel Sync \u66F4\u65B0\u5931\u6557", updateAvailable: "Parallel Sync \u6709\u65B0\u7248\u672C v", never: "\u5F9E\u672A\u540C\u6B65", progressSettingsStart: "\u6B63\u5728\u6AA2\u67E5\u8A2D\u5B9A\u8207\u5916\u639B\u2026", progressSettingsCount: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressFilesCount: "\u5DF2\u6AA2\u67E5 {{done}}/{{total}} \u500B\u6A94\u6848", progressScan: "\u6B63\u5728\u6383\u63CF\u96F2\u7AEF\u786C\u789F\u2026 {{folders}} \u500B\u8CC7\u6599\u593E\uFF0C{{items}} \u500B\u9805\u76EE", progressPreparing: "\u6B63\u5728\u6E96\u5099\u540C\u6B65\u2026", downloading: "\u2193 \u6B63\u5728\u4E0B\u8F09", uploading: "\u2191 \u6B63\u5728\u4E0A\u50B3", comparing: "\u6B63\u5728\u6BD4\u8F03", saving: "\u6B63\u5728\u5132\u5B58", hashing: "\u6B63\u5728\u8A08\u7B97\u96DC\u6E4A", settingsFinished: "\u8A2D\u5B9A\u8207\u5916\u639B\u5DF2\u5B8C\u6210\u3002", checked: "\u5DF2\u6AA2\u67E5", skipped: "\u5DF2\u7565\u904E", failed: "\u5931\u6557", reportSettingsFailed: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5931\u6557", reportSettingsSkipped: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u7565\u904E", reportSettingsSynced: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u5DF2\u540C\u6B65", reportSettingsNotSynced: "\u8A2D\u5B9A\u8207\u5916\u639B\uFF1A\u4F9D\u4F60\u7684\u8A2D\u5B9A\u672A\u540C\u6B65", reportSettings: "\u8A2D\u5B9A\u8207\u5916\u639B", upToDate: "\u5DF2\u662F\u6700\u65B0\u3002", notesFailed: "\u7B46\u8A18\uFF1A\u5931\u6557", notesSkipped: "\u7B46\u8A18\uFF1A\u5DF2\u7565\u904E\uFF08\u8D85\u904E\u6A94\u6848\u5927\u5C0F\u9650\u5236\uFF09", showDetails: "\u986F\u793A\u8A73\u60C5", statusUpToDate: "\u5DF2\u662F\u6700\u65B0", statusConflicts: "\u26A0 {{count}} \u500B\u885D\u7A81", noticeConflicts: "\u5169\u5074\u7686\u6709\u8B8A\u66F4\uFF1B\u96F2\u7AEF\u786C\u789F\u7248\u672C\u5DF2\u53E6\u5B58\u70BA\u300C\uFF08\u885D\u7A81 \u2026\uFF09\u300D\u526F\u672C\uFF1A\n{{paths}}", noticeFailures: "{{count}} \u500B\u6A94\u6848\u540C\u6B65\u5931\u6557\u3002\u9996\u9805\uFF1A{{error}}", androidFallback: "\u6B63\u5728\u6B64\u88DD\u7F6E\u5207\u63DB\u70BA\u6574\u6A94\u5BEB\u5165\u3002", androidLimit: "\u6B64\u88DD\u7F6E\u6700\u591A\u53EA\u80FD\u540C\u6B65\u9019\u4E9B\u5167\u5BB9\uFF0C\u56E0\u5176\u5132\u5B58\u7A7A\u9593\u56DE\u5831\u8FFD\u52A0\u6A94\u6848\u5927\u5C0F\u932F\u8AA4\uFF08\u53C3\u898B issue #5\uFF09" }
 };
 function resolveLanguage(language, stored, locale) {
   if (language !== "auto") return language;
@@ -2315,6 +2328,7 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
   };
   const syncReadOnly = async (path, l, r, s) => {
     if (l && r) {
+      if (s && (s.deletedLocally || s.deletedRemotely)) { const { deletedLocally, deletedRemotely, ...rest } = s; state[path] = rest; }
       const lChanged = !s || localChangedSince(l, s);
       const rChanged = !s || rev2(r) !== s.remoteRev || r.id !== s.remoteId;
       if (!lChanged && !rChanged) return;
@@ -2339,18 +2353,23 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
         res.downloaded++;
       }
     } else if (l && !r) {
-      if (s && settings.propagateDeletes && !localChangedSince(l, s)) {
+      if (s && settings.propagateDeletes && !s.deletedLocally && !localChangedSince(l, s)) {
         await app.fileManager.trashFile(l);
         delete state[path];
         res.deletedLocal++;
       } else {
-        delete state[path];
+        if (s && !settings.propagateDeletes && !s.deletedLocally && !localChangedSince(l, s)) state[path] = { ...s, deletedRemotely: true };
+        else if (!s || s.deletedLocally || localChangedSince(l, s)) delete state[path];
         res.readOnlyKept.push(path);
       }
     } else if (!l && r) {
-      await downloadLocal(path, r);
-      await record(path, r);
-      res.downloaded++;
+      if (s && !settings.propagateDeletes && !s.deletedRemotely && rev2(r) === s.remoteRev) {
+        state[path] = { ...s, remoteId: r.id, remoteRev: rev2(r), deletedLocally: true };
+      } else {
+        await downloadLocal(path, r);
+        await record(path, r);
+        res.downloaded++;
+      }
     } else {
       delete state[path];
     }
@@ -2461,6 +2480,7 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
       return;
     }
     if (l && r) {
+      if (s && (s.deletedLocally || s.deletedRemotely)) { const { deletedLocally, deletedRemotely, ...rest } = s; state[path] = rest; }
       if (!s) {
         await resolveBothChanged(path, l, r);
         return;
@@ -2477,20 +2497,34 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
         res.downloaded++;
       }
     } else if (l && !r) {
-      if (s && settings.propagateDeletes && !localChangedSince(l, s)) {
-        await app.fileManager.trashFile(l);
-        delete state[path];
-        res.deletedLocal++;
+      if (s && !s.deletedLocally && !localChangedSince(l, s)) {
+        if (settings.propagateDeletes) {
+          await app.fileManager.trashFile(l);
+          delete state[path];
+          res.deletedLocal++;
+        } else {
+          // Delete propagation off: keep the local copy and remember the
+          // remote deletion so it is not re-uploaded on every sync.
+          // Turning propagation back on trashes it on the next sync.
+          state[path] = { ...s, deletedRemotely: true };
+        }
       } else {
         const created = await uploadLocal(path);
         await record(path, created);
         res.uploaded++;
       }
     } else if (!l && r) {
-      if (s && settings.propagateDeletes && rev2(r) === s.remoteRev) {
-        await drive.trash(r.id);
-        delete state[path];
-        res.deletedRemote++;
+      if (s && !s.deletedRemotely && rev2(r) === s.remoteRev) {
+        if (settings.propagateDeletes) {
+          await drive.trash(r.id);
+          delete state[path];
+          res.deletedRemote++;
+        } else {
+          // Delete propagation off: keep the Drive copy and remember the
+          // local deletion so it is not downloaded back on every sync.
+          // Turning propagation back on trashes it on the next sync.
+          state[path] = { ...s, remoteId: r.id, remoteRev: rev2(r), deletedLocally: true };
+        }
       } else {
         await downloadLocal(path, r);
         await record(path, r);
