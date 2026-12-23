@@ -69,10 +69,10 @@ var SyncProgress = class {
   }
   text() {
     const scan = this.scanned;
-    const lines = [this.stage === "settings" ? !this.total ? "GSync: checking settings and plugins\u2026" : `GSync: settings and plugins ${this.done}/${this.total} files checked` : this.total ? `GSync: ${this.done}/${this.total} files checked` : scan ? `GSync: scanning Drive\u2026 ${scan.folders} folder${scan.folders === 1 ? "" : "s"}, ${scan.items} item${scan.items === 1 ? "" : "s"}` : "GSync: preparing sync\u2026"];
+    const lines = [`Parallel Sync: ${this.stage === "settings" ? !this.total ? tr("progressSettingsStart") : tr("progressSettingsCount", { done: this.done, total: this.total }) : this.total ? tr("progressFilesCount", { done: this.done, total: this.total }) : scan ? tr("progressScan", { folders: scan.folders, items: scan.items }) : tr("progressPreparing")}`];
     const p = this.current;
     if (!p) return lines[0];
-    const label = { download: "\u2193 Downloading", upload: "\u2191 Uploading", compare: "Comparing", install: "Saving", hash: "Hashing" }[p.phase];
+    const label = { download: tr("downloading"), upload: tr("uploading"), compare: tr("comparing"), install: tr("saving"), hash: tr("hashing") }[p.phase];
     lines.push(`${label}: ${p.path}`);
     if ((p.phase === "download" || p.phase === "upload" || p.phase === "hash") && p.bytes !== void 0 && p.total !== void 0 && Number.isFinite(p.bytes) && Number.isFinite(p.total) && p.total >= 0) {
       const percent = p.total ? Math.min(100, Math.floor(p.bytes * 100 / p.total)) : 100;
@@ -144,10 +144,10 @@ async function exchangeCode(clientId, clientSecret, code, pending) {
     }),
     throw: false
   });
-  if (r.status !== 200) throw new Error(`Token exchange failed (${r.status}): ${r.text}`);
+  if (r.status !== 200) throw new Error(tr("tokenExchangeFailed", { status: r.status, detail: r.text }));
   const j = r.json;
   if (!j.refresh_token) {
-    throw new Error("Google did not return a refresh token. Remove the app at myaccount.google.com/permissions and sign in again.");
+    throw new Error(tr("noRefreshToken"));
   }
   return {
     accessToken: j.access_token,
@@ -175,9 +175,9 @@ async function refreshAccessToken(clientId, clientSecret, refreshToken) {
       );
     }
     if (r.text.includes("invalid_client") || r.text.includes("unauthorized_client")) {
-      throw new Error("Google rejected the client ID/secret. If you switched OAuth clients, sign in again with the new one.");
+      throw new Error(tr("clientRejected"));
     }
-    throw new Error(`Token refresh failed (${r.status}): ${r.text}`);
+    throw new Error(tr("tokenRefreshFailed", { status: r.status, detail: r.text }));
   }
   const j = r.json;
   return { accessToken: j.access_token, expiresAt: Date.now() + (j.expires_in - 60) * 1e3 };
@@ -453,7 +453,7 @@ var DriveClient = class {
     if (f.mimeType !== FOLDER_MIME) throw new Error(`Drive item ${id} is not a folder.`);
     if (f.trashed) throw new Error(`Drive folder ${id} is in the trash.`);
     if (f.driveId) {
-      if (!this.sharedDriveResolver) throw new Error("Folders in Shared Drives need the GSync Teams add-on.");
+      if (!this.sharedDriveResolver) throw new Error(tr("sharedDriveUnsupported"));
       this.driveOf.set(f.id, f.driveId);
     }
     return f.id;
@@ -488,8 +488,8 @@ var DriveClient = class {
     let parent = "root";
     let rest = segments;
     if (((_a = segments[0]) == null ? void 0 : _a.toLowerCase()) === SHARED_DRIVES) {
-      if (!segments[1]) throw new Error(`Add the Shared Drive's name after "Shared drives/".`);
-      if (!this.sharedDriveResolver) throw new Error("Folders in Shared Drives need the GSync Teams add-on.");
+      if (!segments[1]) throw new Error(tr("sharedDriveUnsupported"));
+      if (!this.sharedDriveResolver) throw new Error(tr("sharedDriveUnsupported"));
       parent = await this.sharedDriveResolver(segments[1]);
       this.driveOf.set(parent, parent);
       rest = segments.slice(2);
@@ -538,7 +538,7 @@ var DriveClient = class {
         } else if (f.mimeType.startsWith("application/vnd.google-apps.")) {
           continue;
         } else if (files.has(path)) {
-          warnings.push(`Duplicate name in Drive, ignoring extra copy: ${path}`);
+          warnings.push(tr("duplicateDriveName", { path }));
         } else {
           files.set(path, f);
         }
@@ -961,21 +961,22 @@ var CATEGORY_NAMES = {
   pluginList: "Enabled plugins list",
   plugins: "Installed plugins"
 };
+var CATEGORY_KEYS = { core: "coreSettings", appearance: "appearance", pluginList: "pluginList", plugins: "installedPlugins" };
 function notSyncedReason(rel, cfg) {
   const parts = rel.split("/");
   if (parts.some((p) => !p || p.startsWith(".") || p === "node_modules")) return null;
   const name = parts[parts.length - 1];
   if (name === "desktop.ini" || name === "Thumbs.db") return null;
-  if (parts.length === 1 && NEVER_SYNC_FILES.has(name)) return { key: rel, reason: "window layout stays on each device" };
+  if (parts.length === 1 && NEVER_SYNC_FILES.has(name)) return { key: rel, reason: tr("reasonWindowLayout") };
   if (parts[0] === "plugins" && parts.length >= 3) {
     const key = `plugins/${parts[1]}`;
-    if (ALWAYS_LOCAL_PLUGINS.includes(parts[1])) return { key, reason: "Parallel Sync's own sign-in data stays on each device" };
-    if (parsePluginList(cfg.excludedPlugins).includes(parts[1])) return { key, reason: 'listed in "Keep these plugins separate"' };
+    if (ALWAYS_LOCAL_PLUGINS.includes(parts[1])) return { key, reason: tr("reasonOwnData") };
+    if (parsePluginList(cfg.excludedPlugins).includes(parts[1])) return { key, reason: tr("reasonSeparate") };
   }
   const cat = parts.length === 1 ? name === "appearance.json" ? "appearance" : name === "community-plugins.json" ? "pluginList" : name.endsWith(".json") ? "core" : null : parts[0] === "themes" || parts[0] === "snippets" ? "appearance" : parts[0] === "plugins" && parts.length >= 3 ? "plugins" : null;
   if (cat && !cfg[cat]) {
     const key = cat === "plugins" ? `plugins/${parts[1]}` : parts[0] === "themes" || parts[0] === "snippets" ? parts[0] : rel;
-    return { key, reason: `"${CATEGORY_NAMES[cat]}" is turned off in GSync's settings sync options` };
+    return { key, reason: tr("reasonCategoryOff", { category: tr(CATEGORY_KEYS[cat]) }) };
   }
   return null;
 }
@@ -1094,7 +1095,7 @@ async function runConfigSync(app, drive, cfg, mainRootId, state, opts, hooks = {
     const hasLocal = local.has(rel);
     const L = hasLocal ? parseIds(await adapter.read(full(rel))) : null;
     const R = r ? parseIds(dec.decode(await download(rel, r.id))) : null;
-    if (hasLocal && L === null) throw new Error("Local community-plugins.json is not valid JSON");
+    if (hasLocal && L === null) throw new Error(tr("invalidPluginList"));
     const lChanged = hasLocal && (!s || await changedLocally(rel, s));
     const rChanged = !!r && (!s || rev(r) !== s.remoteRev || r.id !== s.remoteId);
     if (!lChanged && !rChanged) return;
@@ -1201,8 +1202,7 @@ async function runConfigSync(app, drive, cfg, mainRootId, state, opts, hooks = {
 
 // src/teams-offer.ts
 var TEAMS_PLUGIN_ID = "gsync-teams";
-var TEAMS_URL = "https://idcomm.tech/gsync-teams";
-var TEAMS_NEEDED = "Folders in Shared Drives need the GSync Teams add-on.";
+var TEAMS_NEEDED = "Folders in Shared Drives are not supported.";
 function teamsOffer(active, installed) {
   if (active) return "none";
   return installed ? "activate" : "get";
@@ -1213,10 +1213,7 @@ function isTeamsInstalled(app) {
   return !!((_a = plugins == null ? void 0 : plugins.manifests) == null ? void 0 : _a[TEAMS_PLUGIN_ID]);
 }
 function appendTeamsLink(el, offer) {
-  if (offer === "none") return;
-  if (offer === "activate") el.appendText(" Turn on GSync Teams in Community plugins and activate its license in its settings.");
-  el.appendText(" ");
-  el.createEl("a", { text: offer === "get" ? "Get GSync Teams" : "Get a license", href: TEAMS_URL });
+  // No upsell link: Shared Drives are simply unsupported in Parallel Sync.
 }
 
 // src/i18n.ts
@@ -1232,6 +1229,135 @@ function resolveLanguage(language, stored, locale) {
 function translate(key, language) {
   return dict[language][key];
 }
+Object.assign(dict.en, {
+  moreFoldersHelp: 'Sync a vault folder with a different Drive folder, e.g. vault "Work" with a folder your team shares. The whole-vault folder above leaves these vault folders alone. For a folder shared with you or under Computers, paste its drive.google.com link. Shared Drives are not supported.',
+  vaultFolder: "Vault folder: {{name}}", newFolderPair: "New folder pair",
+  vaultFolderPlaceholder: "Vault folder, e.g. Work", driveFolderPlaceholder: "Drive folder",
+  maxSizeHelp: "Larger files are skipped (listed in the sync notice). Keeps phones from running out of memory. 0 = no limit.",
+  chunkSizeHelp: "Android downloads and uploads. Larger blocks reduce requests but use more memory. Applies to the next file transfer; smaller files use a single block.",
+  excludeHelp: "Folder names (node_modules/, any depth), /Top/level/ paths, *.ext patterns, or file names. Excluded folders aren't scanned in Drive.",
+  resetHelp: "Forgets what was synced. Next sync compares every file by content; nothing is deleted.",
+  viewOnly: "View only: Drive changes download here; edits on this device stay local.",
+  sharedDriveUnsupported: "Folders in Shared Drives are not supported.",
+  manageAccess: "Manage who can access this Drive folder",
+  syncSettingsHelp: "Keeps Obsidian settings, themes and community plugins the same on every device, using the vault's config folder inside the whole-vault Drive folder. The first time you turn this on, this device takes the settings already in Drive. Parallel Sync's own settings and each device's window layout are never synced. Restart Obsidian after changes arrive.",
+  coreSettings: "Core settings and hotkeys", coreSettingsHelp: "Editor, files and links, hotkeys, core plugins and their options.",
+  appearance: "Appearance", appearanceHelp: "Theme choice, installed themes and CSS snippets.",
+  pluginList: "Enabled plugins list", pluginListHelp: "Which community plugins are turned on.",
+  installedPlugins: "Installed plugins", installedPluginsHelp: "Community plugins and their settings.",
+  separatePluginsHelp: "One plugin folder name per line (as in the config folder's plugins/ folder). These plugins, and whether they're turned on, stay separate on each device.",
+  separatePluginsPlaceholder: "One per line, e.g. obsidian-git",
+  reportTitle: "Parallel Sync: last sync report", finishedAt: "Finished {{time}}.",
+  filesChecked: "{{count}} file(s) checked", outcomeDownloaded: "downloaded", outcomeUploaded: "uploaded",
+  outcomeDeletedHere: "deleted here", outcomeMovedTrash: "moved to Drive trash",
+  ribbonSync: "Sync with Google Drive", commandSyncNow: "Parallel Sync: Sync now",
+  commandProgress: "Parallel Sync: Show sync progress", commandReport: "Parallel Sync: Show last sync report",
+  interruptedNotice: "Parallel Sync: the last sync didn't finish (Obsidian closed or crashed). Auto-sync on startup was skipped. Progress was saved, so tap Sync now to resume.",
+  preparingSignIn: "Preparing sign-in\u2026 tap Sign in with Google again in a moment.",
+  browserOpenFailed: "Couldn't open your browser. The sign-in link was copied: paste it into Safari or Chrome.",
+  finishSignIn: "Finish signing in in your browser. It will send you back to Obsidian.",
+  signedInNotice: "Parallel Sync: signed in to Google Drive.",
+  signInFailed: "Parallel Sync sign-in failed: {{error}}",
+  googleReturned: "Google returned: {{error}}", noSignInCode: "No sign-in code was received.",
+  signInExpired: "This sign-in link expired or wasn't started on this device. Tap Sign in with Google again.",
+  signInStateMismatch: "Sign-in state didn't match. Tap Sign in with Google again.",
+  notSignedIn: "Not signed in to Google Drive.",
+  noSyncProgress: "No sync in progress.", syncAlreadyRunning: "Sync already running.",
+  setupFirst: "Parallel Sync: set up and sign in from the plugin settings first.",
+  syncFailed: "Parallel Sync failed: {{error}}", updateAvailableNotice: "{{prefix}}{{version}} available.",
+  pairSetBoth: "Set both a vault folder and a Drive folder.", pairHidden: "Hidden folders can't be synced.",
+  pairOverlap: '"{{name}}" overlaps another folder pair.', folderPair: 'Folder pair "{{name}}": {{message}}',
+  wholeVaultSharedDrive: "The whole-vault Drive folder is in a Shared Drive, which is not supported.",
+  settingsSkippedViewOnly: "Settings sync skipped: the whole-vault Drive folder is view-only for you.",
+  settingsNotRunViewOnly: "Didn't run: the whole-vault Drive folder is view-only for you.",
+  settingsNotFinished: "Didn't finish: {{error}}", driveFolderFallback: "Drive folder",
+  readOnlyKept: "{{count}} change(s) in view-only folders stayed on this device (edits are kept as \"(local edit \u2026)\" copies):\n{{paths}}",
+  settingsArrived: "Parallel Sync: settings or plugins arrived from another device. Restart Obsidian to apply them.",
+  skippedOverSize: "Skipped {{count}} file(s) over {{size}} MB:\n{{paths}}",
+  tokenExchangeFailed: "Token exchange failed ({{status}}): {{detail}}",
+  noRefreshToken: "Google did not return a refresh token. Remove the app at myaccount.google.com/permissions and sign in again.",
+  clientRejected: "Google rejected the client ID/secret. If you switched OAuth clients, sign in again with the new one.",
+  tokenRefreshFailed: "Token refresh failed ({{status}}): {{detail}}",
+  duplicateDriveName: "Duplicate name in Drive, ignoring extra copy: {{path}}",
+  reasonWindowLayout: "window layout stays on each device",
+  reasonOwnData: "Parallel Sync's own sign-in data stays on each device",
+  reasonSeparate: 'listed in "Keep these plugins separate"',
+  reasonCategoryOff: '"{{category}}" is turned off in Parallel Sync settings sync options',
+  invalidPluginList: "Local community-plugins.json is not valid JSON",
+  recoveryNeeded: "interrupted transfer needs recovery before syncing",
+  recoveryDone: "Interrupted transfer recovered; copies retained at {{path}}",
+  recoveryAttention: "Transfer recovery needs attention; copies preserved at {{path}}",
+  readOnlyUpload: "Read-only folder: uploads are not allowed",
+  excludesDefault: "# One rule per line. Hidden files/folders and the vault config folder are always skipped.\n# Examples:  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n"
+});
+Object.assign(dict.zh, {
+  moreFoldersHelp: "將保管庫中的某個資料夾與另一個雲端硬碟資料夾同步，例如保管庫的「Work」與團隊共用的資料夾。上面的整個保管庫資料夾不會處理這些資料夾。對於他人與你共用或位於「電腦」下的資料夾，請貼上其 drive.google.com 連結。不支援共用雲端硬碟。",
+  vaultFolder: "保管庫資料夾：{{name}}", newFolderPair: "新增資料夾配對",
+  vaultFolderPlaceholder: "保管庫資料夾，例如 Work", driveFolderPlaceholder: "雲端硬碟資料夾",
+  maxSizeHelp: "較大的檔案會被略過（並列在同步通知中），以免手機記憶體不足。0 = 無限制。",
+  chunkSizeHelp: "用於 Android 下載與上傳。區塊越大，請求越少，但佔用記憶體越多。套用於下一個檔案傳輸；較小的檔案使用單一區塊。",
+  excludeHelp: "資料夾名稱（node_modules/，任何層級）、/Top/level/ 路徑、*.ext 模式或檔案名稱。被排除的資料夾不會在雲端硬碟中掃描。",
+  resetHelp: "忘記已同步的狀態。下次同步會逐一比較每個檔案的內容；不會刪除任何檔案。",
+  viewOnly: "僅供檢視：雲端硬碟的變更會下載到此裝置；此裝置上的編輯只保留在本機。",
+  sharedDriveUnsupported: "不支援共用雲端硬碟中的資料夾。",
+  manageAccess: "管理誰可以存取此雲端硬碟資料夾",
+  syncSettingsHelp: "讓每台裝置的 Obsidian 設定、主題和社群外掛保持一致，使用整個保管庫雲端資料夾內的設定資料夾。首次開啟時，此裝置會採用雲端硬碟中已有的設定。Parallel Sync 自身的設定和每台裝置的視窗版面永遠不會同步。變更抵達後請重新啟動 Obsidian。",
+  coreSettings: "核心設定與快捷鍵", coreSettingsHelp: "編輯器、檔案與連結、快捷鍵、核心外掛及其選項。",
+  appearance: "外觀", appearanceHelp: "主題選擇、已安裝的主題和 CSS 片段。",
+  pluginList: "已啟用外掛清單", pluginListHelp: "哪些社群外掛已開啟。",
+  installedPlugins: "已安裝外掛", installedPluginsHelp: "社群外掛及其設定。",
+  separatePluginsHelp: "每行一個外掛資料夾名稱（與設定資料夾的 plugins/ 資料夾中一致）。這些外掛及它們是否開啟，在每台裝置上保持獨立。",
+  separatePluginsPlaceholder: "每行一個，例如 obsidian-git",
+  reportTitle: "Parallel Sync：上次同步報告", finishedAt: "完成時間 {{time}}。",
+  filesChecked: "已檢查 {{count}} 個檔案", outcomeDownloaded: "已下載", outcomeUploaded: "已上傳",
+  outcomeDeletedHere: "已在此刪除", outcomeMovedTrash: "已移至雲端硬碟垃圾桶",
+  ribbonSync: "與 Google Drive 同步", commandSyncNow: "Parallel Sync：立即同步",
+  commandProgress: "Parallel Sync：查看同步進度", commandReport: "Parallel Sync：查看上次同步報告",
+  interruptedNotice: "Parallel Sync：上次同步未完成（Obsidian 已關閉或當機）。已略過啟動時自動同步。進度已儲存，點「立即同步」即可繼續。",
+  preparingSignIn: "正在準備登入\u2026請稍後再點一次「使用 Google 登入」。",
+  browserOpenFailed: "無法開啟瀏覽器。登入連結已複製：請貼到 Safari 或 Chrome。",
+  finishSignIn: "請在瀏覽器中完成登入，之後會返回 Obsidian。",
+  signedInNotice: "Parallel Sync：已登入 Google Drive。",
+  signInFailed: "Parallel Sync 登入失敗：{{error}}",
+  googleReturned: "Google 回傳：{{error}}", noSignInCode: "未收到登入碼。",
+  signInExpired: "此登入連結已過期或不是在此裝置上開始的。請再點一次「使用 Google 登入」。",
+  signInStateMismatch: "登入狀態不符。請再點一次「使用 Google 登入」。",
+  notSignedIn: "尚未登入 Google Drive。",
+  noSyncProgress: "目前沒有正在進行的同步。", syncAlreadyRunning: "同步已在進行中。",
+  setupFirst: "Parallel Sync：請先在外掛設定中完成設定並登入。",
+  syncFailed: "Parallel Sync 失敗：{{error}}", updateAvailableNotice: "{{prefix}}{{version}} 可用。",
+  pairSetBoth: "請同時設定保管庫資料夾和雲端硬碟資料夾。", pairHidden: "隱藏資料夾無法同步。",
+  pairOverlap: "「{{name}}」與另一個資料夾配對重疊。", folderPair: "資料夾配對「{{name}}」：{{message}}",
+  wholeVaultSharedDrive: "整個保管庫的雲端硬碟資料夾位於共用雲端硬碟中，不受支援。",
+  settingsSkippedViewOnly: "已略過設定同步：整個保管庫的雲端硬碟資料夾對你僅供檢視。",
+  settingsNotRunViewOnly: "未執行：整個保管庫的雲端硬碟資料夾對你僅供檢視。",
+  settingsNotFinished: "未完成：{{error}}", driveFolderFallback: "雲端硬碟資料夾",
+  readOnlyKept: "僅供檢視資料夾中的 {{count}} 項變更保留在此裝置（編輯會另存為「（本機編輯 \u2026）」副本）：\n{{paths}}",
+  settingsArrived: "Parallel Sync：設定或外掛已從另一台裝置抵達。請重新啟動 Obsidian 以套用。",
+  skippedOverSize: "已略過 {{count}} 個超過 {{size}} MB 的檔案：\n{{paths}}",
+  tokenExchangeFailed: "權杖交換失敗（{{status}}）：{{detail}}",
+  noRefreshToken: "Google 未回傳更新權杖。請在 myaccount.google.com/permissions 移除此應用程式，然後重新登入。",
+  clientRejected: "Google 拒絕了用戶端 ID/密鑰。如果更換了 OAuth 用戶端，請用新的重新登入。",
+  tokenRefreshFailed: "權杖更新失敗（{{status}}）：{{detail}}",
+  duplicateDriveName: "雲端硬碟中有重複名稱，已忽略多餘副本：{{path}}",
+  reasonWindowLayout: "視窗版面保留在每台裝置上",
+  reasonOwnData: "Parallel Sync 自身的登入資料保留在每台裝置上",
+  reasonSeparate: "列在「讓以下外掛保持獨立」中",
+  reasonCategoryOff: "「{{category}}」已在 Parallel Sync 設定同步選項中關閉",
+  invalidPluginList: "本機 community-plugins.json 不是有效的 JSON",
+  recoveryNeeded: "中斷的傳輸需要在同步前復原",
+  recoveryDone: "中斷的傳輸已復原；副本保留在 {{path}}",
+  recoveryAttention: "傳輸復原需要處理；副本保留在 {{path}}",
+  readOnlyUpload: "僅供檢視的資料夾：不允許上傳",
+  excludesDefault: "# 每行一條規則。隱藏檔案/資料夾和保管庫設定資料夾一律略過。\n# 範例：  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n"
+});
+var currentLang = (() => { try { return (localStorage.getItem("language") || "").toLowerCase().startsWith("zh") ? "zh" : "en"; } catch (e) { return "en"; } })();
+function setLanguage(language) { currentLang = language === "zh" ? "zh" : "en"; }
+function tr(key, vars) {
+  let text = (dict[currentLang] && dict[currentLang][key]) || dict.en[key] || key;
+  if (vars) for (const [name, value] of Object.entries(vars)) text = text.split(`{{${name}}}`).join(String(value));
+  return text;
+}
 function compareVersions(a, b) {
   var _a, _b, _c, _d;
   const parse = (v) => v.replace(/^v/i, "").split(/[.+-]/).slice(0, 3).map((n) => Number.parseInt(n, 10) || 0);
@@ -1242,7 +1368,6 @@ function compareVersions(a, b) {
 
 // src/settings.ts
 var cleanPath = (v) => v.trim().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^\/+|\/+$/g, "");
-var DONATE_URL = "https://www.paypal.com/donate/?hosted_button_id=N8NVQRB353E2G";
 var DEFAULT_SETTINGS = {
   clientId: "",
   clientSecret: "",
@@ -1252,7 +1377,7 @@ var DEFAULT_SETTINGS = {
   autoSyncMinutes: 10,
   syncOnStartup: true,
   propagateDeletes: true,
-  excludes: "# One rule per line. Hidden files/folders and the vault config folder are always skipped.\n# Examples:  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n",
+  excludes: "# One rule per line. Hidden files/folders and the vault config folder are always skipped.\n# 每行一條規則。隱藏檔案/資料夾和保管庫設定資料夾一律略過。\n# Examples / 範例:  node_modules/   /Templates/   *.tmp   desktop.ini\ndesktop.ini\nThumbs.db\n",
   maxFileSizeMB: 25,
   transferChunkSizeMiB: DEFAULT_TRANSFER_CHUNK_MIB,
   pairs: [],
@@ -1276,7 +1401,8 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
     const s = this.plugin.settings;
     const locale = (_a = globalThis.moment) == null ? void 0 : _a.locale();
     const lang = resolveLanguage(s.language, (_b = localStorage.getItem("language")) != null ? _b : void 0, locale);
-    const t = (key) => translate(key, lang);
+    setLanguage(lang);
+    const t = (key, vars) => tr(key, vars);
     containerEl.empty();
     void this.plugin.prepareSignInLink();
     new import_obsidian3.Setting(containerEl).setName(t("language")).addDropdown((d) => d.addOption("auto", t("auto")).addOption("zh", t("chinese")).addOption("en", t("english")).setValue(s.language).onChange(async (v) => {
@@ -1358,7 +1484,7 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
         }
       })
     );
-    const main = new import_obsidian3.Setting(containerEl).setName(t("driveFolder")).setDesc(this.folderDesc('Whole vault. Path under "My Drive", e.g. Obsidian/Notes (created if missing), or a folder link / id:<folderId> for a folder shared with you.', "main", s.remoteFolder)).addText(
+    const main = new import_obsidian3.Setting(containerEl).setName(t("driveFolder")).setDesc(this.folderDesc(t("folderHelp"), "main", s.remoteFolder)).addText(
       (t2) => t2.setValue(s.remoteFolder).onChange(async (v) => {
         const next = cleanPath(v);
         if (next !== s.remoteFolder) this.plugin.state = {};
@@ -1367,23 +1493,21 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
       })
     );
     this.addAccessButton(main, s.remoteFolder);
-    new import_obsidian3.Setting(containerEl).setName("More folders").setName(t("moreFolders")).setHeading();
+    new import_obsidian3.Setting(containerEl).setName(t("moreFolders")).setHeading();
     const moreDesc = createFragment();
-    moreDesc.appendText(
-      'Sync a vault folder with a different Drive folder, e.g. vault "Work" with a folder your team shares. The whole-vault folder above leaves these vault folders alone. For a folder shared with you or under Computers, paste its drive.google.com link. Folders in Shared Drives ("Shared drives/<drive name>/<folder>") need the GSync Teams add-on.'
-    );
+    moreDesc.appendText(t("moreFoldersHelp"));
     appendTeamsLink(moreDesc, this.plugin.teamsOffer());
     new import_obsidian3.Setting(containerEl).setDesc(moreDesc);
     for (const pair of s.pairs) {
-      const row = new import_obsidian3.Setting(containerEl).setName(pair.local ? `Vault folder: ${pair.local}` : "New folder pair").setDesc(this.folderDesc("", pair.id, pair.remote)).addText(
-        (t2) => t2.setPlaceholder("Vault folder, e.g. Work").setValue(pair.local).onChange(async (v) => {
+      const row = new import_obsidian3.Setting(containerEl).setName(pair.local ? t("vaultFolder", { name: pair.local }) : t("newFolderPair")).setDesc(this.folderDesc("", pair.id, pair.remote)).addText(
+        (t2) => t2.setPlaceholder(t("vaultFolderPlaceholder")).setValue(pair.local).onChange(async (v) => {
           const next = cleanPath(v);
           if (next !== pair.local) delete this.plugin.pairStates[pair.id];
           pair.local = next;
           await this.plugin.saveAll();
         })
       ).addText(
-        (t2) => t2.setPlaceholder("Drive folder").setValue(pair.remote).onChange(async (v) => {
+        (t2) => t2.setPlaceholder(t("driveFolderPlaceholder")).setValue(pair.remote).onChange(async (v) => {
           const next = cleanPath(v);
           if (next !== pair.remote) delete this.plugin.pairStates[pair.id];
           pair.remote = next;
@@ -1392,7 +1516,7 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
       );
       this.addAccessButton(row, pair.remote);
       row.addExtraButton(
-        (b) => b.setIcon("trash").setTooltip("Stop syncing this folder (no files are deleted)").onClick(async () => {
+        (b) => b.setIcon("trash").setTooltip(t("removePair")).onClick(async () => {
           s.pairs = s.pairs.filter((p) => p !== pair);
           delete this.plugin.pairStates[pair.id];
           await this.plugin.saveAll();
@@ -1427,27 +1551,27 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
         await this.plugin.saveAll();
       })
     );
-    new import_obsidian3.Setting(containerEl).setName(t("maxSize")).setDesc("Larger files are skipped (listed in the sync notice). Keeps phones from running out of memory. 0 = no limit.").addText(
+    new import_obsidian3.Setting(containerEl).setName(t("maxSize")).setDesc(t("maxSizeHelp")).addText(
       (t2) => t2.setValue(String(s.maxFileSizeMB)).onChange(async (v) => {
         s.maxFileSizeMB = Math.max(0, parseInt(v, 10) || 0);
         await this.plugin.saveAll();
       })
     );
-    new import_obsidian3.Setting(containerEl).setName(t("chunkSize")).setDesc("Android downloads and uploads. Larger blocks reduce requests but use more memory. Applies to the next file transfer; smaller files use a single block.").addDropdown((dropdown) => {
+    new import_obsidian3.Setting(containerEl).setName(t("chunkSize")).setDesc(t("chunkSizeHelp")).addDropdown((dropdown) => {
       for (const size of TRANSFER_CHUNK_OPTIONS_MIB) dropdown.addOption(String(size), String(size));
       dropdown.setValue(String(normalizeTransferChunkSizeMiB(s.transferChunkSizeMiB))).onChange(async (value) => {
         s.transferChunkSizeMiB = normalizeTransferChunkSizeMiB(Number(value));
         await this.plugin.saveAll();
       });
     });
-    new import_obsidian3.Setting(containerEl).setName(t("exclude")).setDesc("Folder names (node_modules/, any depth), /Top/level/ paths, *.ext patterns, or file names. Excluded folders aren't scanned in Drive.").addTextArea((t2) => {
+    new import_obsidian3.Setting(containerEl).setName(t("exclude")).setDesc(t("excludeHelp")).addTextArea((t2) => {
       t2.inputEl.rows = 6;
       t2.setValue(s.excludes).onChange(async (v) => {
         s.excludes = v;
         await this.plugin.saveAll();
       });
     });
-    new import_obsidian3.Setting(containerEl).setName(t("resetState")).setDesc("Forgets what was synced. Next sync compares every file by content; nothing is deleted.").addButton(
+    new import_obsidian3.Setting(containerEl).setName(t("resetState")).setDesc(t("resetHelp")).addButton(
       (b) => b.setButtonText(t("reset")).onClick(async () => {
         this.plugin.state = {};
         this.plugin.pairStates = {};
@@ -1457,12 +1581,6 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
       })
     );
     this.settingsSyncSection(containerEl, t);
-    new import_obsidian3.Setting(containerEl).setName(t("support")).setHeading();
-    new import_obsidian3.Setting(containerEl).setName("Parallel Sync").setDesc("Parallel Sync is free and open source. If it saves you a subscription, you can chip in to support development.").addButton(
-      (b) => b.setButtonText("Donate via PayPal").onClick(() => {
-        window.open(DONATE_URL);
-      })
-    );
   }
   /** Description for a folder row, including this device's access from the last sync. */
   folderDesc(text, pairId, remote) {
@@ -1470,9 +1588,9 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
     if (text) frag.appendText(text);
     const access = this.plugin.access.get(pairId);
     const notes = [];
-    if (access && !access.canEdit) notes.push("View only: Drive changes download here; edits on this device stay local.");
+    if (access && !access.canEdit) notes.push(tr("viewOnly"));
     const needsTeams = isSharedDrivePath(remote) && !this.plugin.isTeams();
-    if (needsTeams) notes.push(TEAMS_NEEDED);
+    if (needsTeams) notes.push(tr("sharedDriveUnsupported"));
     for (const n of notes) {
       if (frag.childNodes.length) frag.createEl("br");
       frag.appendText(n);
@@ -1485,15 +1603,13 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
     const teams = this.plugin.teams;
     if (!teams || !remote) return;
     setting.addExtraButton(
-      (b) => b.setIcon("users").setTooltip("Manage who can access this Drive folder (GSync Teams)").onClick(() => teams.manageAccess(remote))
+      (b) => b.setIcon("users").setTooltip(tr("manageAccess")).onClick(() => teams.manageAccess(remote))
     );
   }
   settingsSyncSection(containerEl, t) {
     const c = this.plugin.settings.configSync;
     new import_obsidian3.Setting(containerEl).setName(t("pluginsHeading")).setHeading();
-    new import_obsidian3.Setting(containerEl).setName(t("syncSettings")).setDesc(
-      "Keeps Obsidian settings, themes and community plugins the same on every device, using the vault's config folder inside the whole-vault Drive folder. The first time you turn this on, this device takes the settings already in Drive. GSync's own settings and each device's window layout are never synced. Restart Obsidian after changes arrive."
-    ).addToggle(
+    new import_obsidian3.Setting(containerEl).setName(t("syncSettings")).setDesc(t("syncSettingsHelp")).addToggle(
       (t2) => t2.setValue(c.enabled).onChange(async (v) => {
         c.enabled = v;
         await this.plugin.saveAll();
@@ -1507,13 +1623,13 @@ var GSyncSettingTab = class extends import_obsidian3.PluginSettingTab {
         await this.plugin.saveAll();
       })
     );
-    toggle("core", "Core settings and hotkeys", "Editor, files and links, hotkeys, core plugins and their options.");
-    toggle("appearance", "Appearance", "Theme choice, installed themes and CSS snippets.");
-    toggle("pluginList", "Enabled plugins list", "Which community plugins are turned on.");
-    toggle("plugins", "Installed plugins", "Community plugins and their settings.");
-    new import_obsidian3.Setting(containerEl).setName(t("separatePlugins")).setDesc("One plugin folder name per line (as in the config folder's plugins/ folder). These plugins, and whether they're turned on, stay separate on each device.").addTextArea((t2) => {
+    toggle("core", t("coreSettings"), t("coreSettingsHelp"));
+    toggle("appearance", t("appearance"), t("appearanceHelp"));
+    toggle("pluginList", t("pluginList"), t("pluginListHelp"));
+    toggle("plugins", t("installedPlugins"), t("installedPluginsHelp"));
+    new import_obsidian3.Setting(containerEl).setName(t("separatePlugins")).setDesc(t("separatePluginsHelp")).addTextArea((t2) => {
       t2.inputEl.rows = 4;
-      t2.setPlaceholder("One per line, e.g. obsidian-git").setValue(c.excludedPlugins).onChange(async (v) => {
+      t2.setPlaceholder(t("separatePluginsPlaceholder")).setValue(c.excludedPlugins).onChange(async (v) => {
         c.excludedPlugins = v;
         await this.plugin.saveAll();
       });
@@ -1675,7 +1791,7 @@ var AndroidFiles = class {
       } catch (e) {
         if (!(e instanceof AppendMismatchError) || !again) throw e;
         markAppendUnreliable();
-        console.warn(`GSync: ${e.message}. Switching to whole-file writes on this device.`);
+        console.warn(`Parallel Sync: ${e.message}. ${tr("androidFallback")}`);
         chunks = again();
       }
     }
@@ -1719,7 +1835,7 @@ var AndroidFiles = class {
         for await (const chunk of chunks) {
           if (chunk.byteLength > MAX_TRANSFER_CHUNK_BYTES) throw new Error("Oversized download chunk");
           size += chunk.byteLength;
-          if (size > WHOLE_FILE_LIMIT_BYTES) throw new Error(`File is larger than ${WHOLE_FILE_LIMIT_BYTES / 1048576} MiB, the most this device can sync because its storage reports wrong sizes for appended files (see GSync issue #5)`);
+          if (size > WHOLE_FILE_LIMIT_BYTES) throw new Error(`${WHOLE_FILE_LIMIT_BYTES / 1048576} MiB: ${tr("androidLimit")}`);
           parts.push(chunk);
         }
         const data = new Uint8Array(size);
@@ -1809,11 +1925,11 @@ var AndroidFiles = class {
           await this.adapter.write(`${dir}/recovered.json`, JSON.stringify({ target }));
           await this.adapter.remove(journal);
           this.blockedPaths.delete(target);
-          warnings.push(`Interrupted transfer recovered; copies retained at ${dir}`);
+          warnings.push(tr("recoveryDone", { path: dir }));
           continue;
         } catch (e) {
           if (recoveryTarget) this.blockedPaths.add(recoveryTarget);
-          warnings.push(`Transfer recovery needs attention; copies preserved at ${dir}`);
+          warnings.push(tr("recoveryAttention", { path: dir }));
           continue;
         }
       }
@@ -2115,7 +2231,7 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
     }
   };
   const uploadNew = async (path, data) => {
-    if (scope.readOnly) throw new Error("Read-only folder: uploads are not allowed");
+    if (scope.readOnly) throw new Error(tr("readOnlyUpload"));
     const parentId = await ensureRemoteParent(path);
     const name = path.split("/").pop();
     return drive.createFile(name, parentId, data);
@@ -2147,7 +2263,7 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
   };
   const uploadLocal = async (path, remoteId) => {
     var _a;
-    if (scope.readOnly) throw new Error("Read-only folder: uploads are not allowed");
+    if (scope.readOnly) throw new Error(tr("readOnlyUpload"));
     if (!android) {
       (_a = hooks.transfer) == null ? void 0 : _a.call(hooks, { phase: "upload", path });
       const file = vault.getAbstractFileByPath(path);
@@ -2397,7 +2513,7 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
       }
       if (isExcluded(path, rules, configDir)) return;
       if (android == null ? void 0 : android.blockedPaths.has(path)) {
-        res.errors.push(`${path}: interrupted transfer needs recovery before syncing`);
+        res.errors.push(`${path}: ${tr("recoveryNeeded")}`);
         return;
       }
       try {
@@ -2415,13 +2531,13 @@ async function runSync(app, drive, settings, state, hooks, scope = { localPrefix
 var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function settingsSummary(c) {
   const failed = c.items.filter((i) => i.outcome === "failed").length;
-  const parts = [`${plural(c.checked, "file")} checked`];
+  const parts = [tr("filesChecked", { count: c.checked })];
   if (c.downloaded) parts.push(`\u2193${c.downloaded}`);
   if (c.uploaded) parts.push(`\u2191${c.uploaded}`);
   if (c.deleted) parts.push(`\u{1F5D1}${c.deleted}`);
-  if (c.skipped.length) parts.push(`${c.skipped.length} skipped`);
-  if (failed) parts.push(`${failed} failed`);
-  return `GSync: settings and plugins finished. ${parts.join(", ")}.`;
+  if (c.skipped.length) parts.push(`${c.skipped.length} ${tr("skipped")}`);
+  if (failed) parts.push(`${failed} ${tr("failed")}`);
+  return `Parallel Sync: ${tr("settingsFinished")} ${parts.join(", ")}.`;
 }
 function settingsNeedAttention(c) {
   return c.skipped.length > 0 || c.items.some((i) => i.outcome === "failed");
@@ -2435,19 +2551,19 @@ function reportSections(r) {
   const c = r.settings;
   if (c) {
     const by = (o) => c.items.filter((i) => o.includes(i.outcome));
-    add("Settings and plugins: failed", by(["failed"]).map(line));
-    add("Settings and plugins: skipped", by(["skipped"]).map(line));
+    add(tr("reportSettingsFailed"), by(["failed"]).map(line));
+    add(tr("reportSettingsSkipped"), by(["skipped"]).map(line));
     add(
-      "Settings and plugins: synced",
-      by(["downloaded", "uploaded", "deleted here", "moved to Drive trash"]).map((i) => `${i.outcome}: ${line(i)}`)
+      tr("reportSettingsSynced"),
+      by(["downloaded", "uploaded", "deleted here", "moved to Drive trash"]).map((i) => `${tr({ downloaded: "outcomeDownloaded", uploaded: "outcomeUploaded", "deleted here": "outcomeDeletedHere", "moved to Drive trash": "outcomeMovedTrash" }[i.outcome])}: ${line(i)}`)
     );
-    add("Settings and plugins: not synced by your settings", by(["not synced"]).map(line));
-    if (!c.items.some((i) => i.outcome !== "not synced")) add("Settings and plugins", [`Up to date. ${plural(c.checked, "file")} checked.`]);
+    add(tr("reportSettingsNotSynced"), by(["not synced"]).map(line));
+    if (!c.items.some((i) => i.outcome !== "not synced")) add(tr("reportSettings"), [`${tr("upToDate")} ${tr("filesChecked", { count: c.checked })}`]);
   } else if (r.settingsNotRun) {
-    add("Settings and plugins", [r.settingsNotRun]);
+    add(tr("reportSettings"), [r.settingsNotRun]);
   }
-  add("Notes: failed", r.notes.errors);
-  add("Notes: skipped (over the file size limit)", r.notes.skipped);
+  add(tr("notesFailed"), r.notes.errors);
+  add(tr("notesSkipped"), r.notes.skipped);
   return out;
 }
 
@@ -2495,14 +2611,14 @@ var SyncReportModal = class extends import_obsidian5.Modal {
   }
   onOpen() {
     const { contentEl } = this;
-    this.setTitle("Parallel Sync: last sync report");
+    this.setTitle(tr("reportTitle"));
     if (!this.report) {
-      contentEl.createEl("p", { text: "No sync has run since Obsidian started." });
+      contentEl.createEl("p", { text: tr("noReport") });
       return;
     }
-    contentEl.createEl("p", { text: `Finished ${this.report.finishedAt.toLocaleString()}.` });
+    contentEl.createEl("p", { text: tr("finishedAt", { time: this.report.finishedAt.toLocaleString() }) });
     const sections = reportSections(this.report);
-    if (!sections.length) contentEl.createEl("p", { text: "Nothing was skipped and nothing failed." });
+    if (!sections.length) contentEl.createEl("p", { text: tr("noIssues") });
     for (const sec of sections) {
       contentEl.createEl("h4", { text: `${sec.title} (${sec.lines.length})` });
       const ul = contentEl.createEl("ul");
@@ -2559,9 +2675,10 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
       }
     };
   }
-  t(key) {
+  t(key, vars) {
     const lang = resolveLanguage(this.settings.language, void 0, this.app.locale);
-    return translate(key, lang);
+    setLanguage(lang);
+    return tr(key, vars);
   }
   async checkForUpdates(manual = false) {
     var _a;
@@ -2570,7 +2687,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
       return { status: response.status, text: response.text };
     });
     this.availableUpdate = result.available;
-    if (result.available) new import_obsidian5.Notice(`${this.t("updateAvailable")}${result.available} available.`);
+    if (result.available) new import_obsidian5.Notice(this.t("updateAvailableNotice", { prefix: this.t("updateAvailable"), version: result.available }));
     else if (result.message) new import_obsidian5.Notice(this.t(result.message));
     if (result.message !== "unavailable") {
       (_a = this.settingTab) == null ? void 0 : _a.refresh();
@@ -2618,11 +2735,11 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     this.settingTab = new GSyncSettingTab(this.app, this);
     this.addSettingTab(this.settingTab);
     this.statusEl = this.addStatusBarItem();
-    this.setStatus("Parallel Sync: idle");
-    this.addRibbonIcon("refresh-cw", "Sync with Google Drive", () => void this.sync(false));
-    this.addCommand({ id: "parallel-sync-sync-now", name: "Parallel Sync: Sync now", callback: () => void this.sync(false) });
-    this.addCommand({ id: "parallel-sync-show-sync-progress", name: "Parallel Sync: Show sync progress", callback: () => this.showSyncProgress() });
-    this.addCommand({ id: "parallel-sync-show-last-sync-report", name: "Parallel Sync: Show last sync report", callback: () => this.showLastReport() });
+    this.setStatus(this.t("idle"));
+    this.addRibbonIcon("refresh-cw", this.t("ribbonSync"), () => void this.sync(false));
+    this.addCommand({ id: "parallel-sync-sync-now", name: this.t("commandSyncNow"), callback: () => void this.sync(false) });
+    this.addCommand({ id: "parallel-sync-show-sync-progress", name: this.t("commandProgress"), callback: () => this.showSyncProgress() });
+    this.addCommand({ id: "parallel-sync-show-last-sync-report", name: this.t("commandReport"), callback: () => this.showLastReport() });
     this.register(() => {
       var _a2;
       return (_a2 = this.progressNotice) == null ? void 0 : _a2.hide();
@@ -2632,7 +2749,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     });
     this.app.workspace.onLayoutReady(() => {
       if (this.interruptedLastTime) {
-        new import_obsidian5.Notice("Parallel Sync: the last sync didn't finish (Obsidian closed or crashed). Auto-sync on startup was skipped. Progress was saved, so tap Sync now to resume.", 15e3);
+        new import_obsidian5.Notice(this.t("interruptedNotice"), 15e3);
         return;
       }
       if (this.settings.syncOnStartup && this.settings.refreshToken) {
@@ -2669,7 +2786,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
   startSignIn() {
     const p = this.prepared;
     if (!p || !p.url.includes(encodeURIComponent(this.settings.clientId)) || p.pending.redirectUri !== this.settings.redirectUri) {
-      new import_obsidian5.Notice("Preparing sign-in\u2026 tap Sign in with Google again in a moment.");
+      new import_obsidian5.Notice(this.t("preparingSignIn"));
       void this.prepareSignInLink();
       return;
     }
@@ -2678,9 +2795,9 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     this.prepared = null;
     if (win === null) {
       void navigator.clipboard.writeText(p.url).catch(() => void 0);
-      new import_obsidian5.Notice("Couldn't open your browser. The sign-in link was copied: paste it into Safari or Chrome.", 15e3);
+      new import_obsidian5.Notice(this.t("browserOpenFailed"), 15e3);
     } else {
-      new import_obsidian5.Notice("Finish signing in in your browser. It will send you back to Obsidian.", 1e4);
+      new import_obsidian5.Notice(this.t("finishSignIn"), 1e4);
     }
     void this.saveAll();
     void this.prepareSignInLink();
@@ -2688,16 +2805,16 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
   async finishSignIn(params) {
     const pending = this.pendingAuth;
     try {
-      if (params.error) throw new Error(`Google returned: ${params.error}`);
-      if (!params.code) throw new Error("No sign-in code was received.");
-      if (!isPendingValid(pending)) throw new Error("This sign-in link expired or wasn't started on this device. Tap Sign in with Google again.");
-      if (params.state !== pending.state) throw new Error("Sign-in state didn't match. Tap Sign in with Google again.");
+      if (params.error) throw new Error(this.t("googleReturned", { error: params.error }));
+      if (!params.code) throw new Error(this.t("noSignInCode"));
+      if (!isPendingValid(pending)) throw new Error(this.t("signInExpired"));
+      if (params.state !== pending.state) throw new Error(this.t("signInStateMismatch"));
       const tokens = await exchangeCode(this.settings.clientId, this.settings.clientSecret, params.code, pending);
       this.settings.refreshToken = tokens.refreshToken;
       this.setAccessToken(tokens.accessToken, tokens.expiresAt);
-      new import_obsidian5.Notice("Parallel Sync: signed in to Google Drive.");
+      new import_obsidian5.Notice(this.t("signedInNotice"));
     } catch (e) {
-      new import_obsidian5.Notice(`Parallel Sync sign-in failed: ${e.message}`, 15e3);
+      new import_obsidian5.Notice(this.t("signInFailed", { error: e.message }), 15e3);
     } finally {
       this.pendingAuth = null;
       await this.saveAll();
@@ -2711,7 +2828,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
   async getAccessToken() {
     if (this.accessToken && Date.now() < this.expiresAt) return this.accessToken;
     const { clientId, clientSecret, refreshToken } = this.settings;
-    if (!refreshToken) throw new Error("Not signed in to Google Drive.");
+    if (!refreshToken) throw new Error(this.t("notSignedIn"));
     const t = await refreshAccessToken(clientId, clientSecret, refreshToken);
     this.setAccessToken(t.accessToken, t.expiresAt);
     return t.accessToken;
@@ -2731,7 +2848,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
   showSyncProgress() {
     var _a;
     if (!this.activeProgress) {
-      new import_obsidian5.Notice("No sync in progress.");
+      new import_obsidian5.Notice(this.t("noSyncProgress"));
       return;
     }
     (_a = this.progressNotice) == null ? void 0 : _a.hide();
@@ -2756,10 +2873,10 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     const pairs = this.settings.pairs;
     for (const p of pairs) {
       const local = cleanPath(p.local);
-      if (!local || !p.remote) problems.set(p.id, "Set both a vault folder and a Drive folder.");
-      else if (local.split("/").some((seg) => seg.startsWith("."))) problems.set(p.id, "Hidden folders can't be synced.");
+      if (!local || !p.remote) problems.set(p.id, this.t("pairSetBoth"));
+      else if (local.split("/").some((seg) => seg.startsWith("."))) problems.set(p.id, this.t("pairHidden"));
       else if (pairs.some((o) => o !== p && o.local && (underPrefix(local, cleanPath(o.local)) || underPrefix(cleanPath(o.local), local))))
-        problems.set(p.id, `"${local}" overlaps another folder pair.`);
+        problems.set(p.id, this.t("pairOverlap", { name: local }));
       else if (isSharedDrivePath(p.remote) && !this.isTeams()) problems.set(p.id, TEAMS_NEEDED);
     }
     return problems;
@@ -2811,7 +2928,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     const pairs = s.pairs.filter((p) => !problems.has(p.id));
     for (const [id, msg] of problems) {
       const p = s.pairs.find((x) => x.id === id);
-      if (p && (p.local || p.remote)) total.errors.push(`Folder pair "${p.local || p.remote}": ${msg}`);
+      if (p && (p.local || p.remote)) total.errors.push(this.t("folderPair", { name: p.local || p.remote, message: msg === TEAMS_NEEDED ? this.t("sharedDriveUnsupported") : msg }));
       if (msg === TEAMS_NEEDED) total.needsTeams = true;
     }
     const jobs = [
@@ -2831,7 +2948,7 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
     ];
     if (isSharedDrivePath(s.remoteFolder) && !this.isTeams()) {
       jobs.shift();
-      total.errors.push("The whole-vault Drive folder is in a Shared Drive, which needs the GSync Teams add-on.");
+      total.errors.push(this.t("wholeVaultSharedDrive"));
       total.needsTeams = true;
     }
     for (const job of jobs) {
@@ -2842,8 +2959,8 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
         add(await runSync(this.app, this.drive, s, job.state(), hooks, { ...job.scope, readOnly: !access.canEdit }));
         if (job.id === "main" && s.configSync.enabled) {
           if (!access.canEdit) {
-            total.warnings.push("Settings sync skipped: the whole-vault Drive folder is view-only for you.");
-            total.settingsNotRun = "Didn't run: the whole-vault Drive folder is view-only for you.";
+            total.warnings.push(this.t("settingsSkippedViewOnly"));
+            total.settingsNotRun = this.t("settingsNotRunViewOnly");
           } else {
             (_a = this.activeProgress) == null ? void 0 : _a.settings(0, 0);
             this.renderProgress(true, !quiet);
@@ -2867,8 +2984,8 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
           }
         }
       } catch (e) {
-        total.errors.push(`${job.scope.remotePath || "Drive folder"}: ${e.message}`);
-        if (job.id === "main" && s.configSync.enabled && !total.settings) total.settingsNotRun = `Didn't finish: ${e.message}`;
+        total.errors.push(`${job.scope.remotePath || this.t("driveFolderFallback")}: ${e.message}`);
+        if (job.id === "main" && s.configSync.enabled && !total.settings) total.settingsNotRun = this.t("settingsNotFinished", { error: e.message });
       }
       await this.saveAll();
     }
@@ -2877,19 +2994,19 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
   async sync(quiet) {
     var _a, _b, _c;
     if (this.syncing) {
-      if (!quiet) new import_obsidian5.Notice("Sync already running.");
+      if (!quiet) new import_obsidian5.Notice(this.t("syncAlreadyRunning"));
       return;
     }
     const s = this.settings;
     if (!s.clientId || !s.clientSecret || !s.refreshToken) {
-      if (!quiet) new import_obsidian5.Notice("Parallel Sync: set up and sign in from the plugin settings first.");
+      if (!quiet) new import_obsidian5.Notice(this.t("setupFirst"));
       return;
     }
     this.syncing = true;
     this.syncInProgress = true;
     this.interruptedLastTime = false;
     await this.saveAll();
-    this.setStatus("Parallel Sync: syncing\u2026");
+    this.setStatus(this.t("syncing"));
     this.activeProgress = new SyncProgress();
     this.renderProgress(true, !quiet);
     try {
@@ -2902,23 +3019,22 @@ var GSyncPlugin = class extends import_obsidian5.Plugin {
       if (r.uploaded) parts.push(`\u2191${r.uploaded}`);
       if (r.downloaded) parts.push(`\u2193${r.downloaded}`);
       if (r.deletedLocal + r.deletedRemote) parts.push(`\u{1F5D1}${r.deletedLocal + r.deletedRemote}`);
-      if (r.conflicts.length) parts.push(`\u26A0 ${r.conflicts.length} conflict(s)`);
-      const summary = parts.length ? parts.join(" ") : "up to date";
-      this.setStatus(`GSync: ${(/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ${allErrors.length ? "\u26A0" : "\u2713"}`);
+      if (r.conflicts.length) parts.push(this.t("statusConflicts", { count: r.conflicts.length }));
+      const summary = parts.length ? parts.join(" ") : this.t("statusUpToDate");
+      this.setStatus(`Parallel Sync: ${(/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ${allErrors.length ? "\u26A0" : "\u2713"}`);
       if (!quiet || parts.length || allErrors.length) new import_obsidian5.Notice(`Parallel Sync: ${summary}`);
       if (r.conflicts.length) {
-        new import_obsidian5.Notice(`Both sides changed; Drive's version saved as a "(conflict \u2026)" copy:
-${r.conflicts.slice(0, 5).join("\n")}`, 15e3);
+        new import_obsidian5.Notice(this.t("noticeConflicts", { paths: r.conflicts.slice(0, 5).join("\n") }), 15e3);
       }
       if (allErrors.length) {
         console.error("[parallel-sync] errors", allErrors);
-        new import_obsidian5.Notice(`${allErrors.length} file(s) failed to sync. First: ${allErrors[0]}`, 15e3);
+        new import_obsidian5.Notice(this.t("noticeFailures", { count: allErrors.length, error: allErrors[0] }), 15e3);
       }
       const c = r.settings;
       if (c && (!quiet || c.items.some((i) => i.outcome !== "not synced"))) {
         const msg = createFragment();
         msg.appendText(settingsSummary(c) + " ");
-        const link = msg.createEl("a", { text: "Show details", href: "#" });
+        const link = msg.createEl("a", { text: this.t("showDetails"), href: "#" });
         link.addEventListener("click", (ev) => {
           ev.preventDefault();
           this.showLastReport();
@@ -2928,26 +3044,24 @@ ${r.conflicts.slice(0, 5).join("\n")}`, 15e3);
       const offer = this.teamsOffer();
       if (r.needsTeams && !quiet && offer !== "none") {
         const msg = createFragment();
-        msg.appendText(`Parallel Sync: ${TEAMS_NEEDED}`);
+        msg.appendText(`Parallel Sync: ${this.t("sharedDriveUnsupported")}`);
         appendTeamsLink(msg, offer);
         new import_obsidian5.Notice(msg, 15e3);
       }
       if (r.readOnlyKept.length) {
-        new import_obsidian5.Notice(`${r.readOnlyKept.length} change(s) in view-only folders stayed on this device (edits are kept as "(local edit \u2026)" copies):
-${r.readOnlyKept.slice(0, 5).join("\n")}`, 15e3);
+        new import_obsidian5.Notice(this.t("readOnlyKept", { count: r.readOnlyKept.length, paths: r.readOnlyKept.slice(0, 5).join("\n") }), 15e3);
       }
       if (r.needsRestart) {
-        new import_obsidian5.Notice("Parallel Sync: settings or plugins arrived from another device. Restart Obsidian to apply them.", 0);
+        new import_obsidian5.Notice(this.t("settingsArrived"), 0);
       }
       if (r.skipped.length) {
-        new import_obsidian5.Notice(`Skipped ${r.skipped.length} file(s) over ${s.maxFileSizeMB} MB:
-${r.skipped.slice(0, 5).join("\n")}`, 15e3);
+        new import_obsidian5.Notice(this.t("skippedOverSize", { count: r.skipped.length, size: s.maxFileSizeMB, paths: r.skipped.slice(0, 5).join("\n") }), 15e3);
       }
       if (r.warnings.length) console.warn("[parallel-sync] warnings", r.warnings);
     } catch (e) {
-      this.setStatus("Parallel Sync: error");
+      this.setStatus(this.t("error"));
       console.error("[parallel-sync]", e);
-      new import_obsidian5.Notice(`Parallel Sync failed: ${e.message}`, 15e3);
+      new import_obsidian5.Notice(this.t("syncFailed", { error: e.message }), 15e3);
     } finally {
       (_c = this.progressNotice) == null ? void 0 : _c.hide();
       this.progressNotice = null;
