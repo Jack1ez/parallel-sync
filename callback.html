@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Parallel Sync 登入 / Sign-in</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; background: #111; color: #eee;
+         display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; }
+  main { text-align: center; padding: 2rem; max-width: 26rem; }
+  a.btn { display: inline-block; margin-top: 1.2rem; padding: .7rem 1.6rem; border-radius: .6rem;
+          background: #c9a227; color: #111; font-weight: 600; text-decoration: none; }
+  p.small { color: #999; font-size: .85rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Parallel Sync</h1>
+  <p>正在返回 Obsidian…<br>Returning to Obsidian…</p>
+  <a class="btn" id="open" href="#">開啟 Obsidian / Open Obsidian</a>
+  <p class="small">若 Obsidian 沒有自動開啟，請點上方按鈕。<br>
+  If Obsidian doesn't open by itself, tap the button above.</p>
+  <p class="small">本頁只把 Google 的一次性登入碼傳給你裝置上的 Parallel Sync 插件，不儲存、不傳送到任何其他地方。<br>
+  This page only passes Google's one-time sign-in code to the Parallel Sync plugin on your device. It stores and sends nothing anywhere else.</p>
+</main>
+<script>
+  (function () {
+    var q = new URLSearchParams(window.location.search);
+    var out = new URLSearchParams();
+    ["code", "state", "error"].forEach(function (k) {
+      var v = q.get(k);
+      if (v) out.set(k, v);
+    });
+    var target = "obsidian://parallel-sync-auth?" + out.toString();
+    document.getElementById("open").href = target;
+    // Scrub the one-time code from the address bar / history.
+    try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
+    window.location.href = target;
+  })();
+</script>
+</body>
+</html>
